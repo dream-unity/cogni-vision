@@ -1,444 +1,385 @@
 /**
- * MazeVision v5 — Unified Area-Free 12-Level Strategic-Relational Orchestrator.
+ * NumberVision v4 — 12-Level Multi-Order Relational Pattern Engine.
+ *
+ * Orchestrates Levels 1–6 (relational-core.mjs), Levels 7–11 (relational-high.mjs),
+ * and Level 12 (relational-apex.mjs). Every level provides >= 1,000 mathematically
+ * distinct, uniquely inferable relational patterns verified strictly from visible
+ * integers (zero-trust extraction).
  */
 
 import {
-  MIN_LEVEL, MAX_LEVEL, LEVEL_RULES, getLevelRule, makeRng, pick,
-  DIRS, transformMaze as rawTransformMaze,
-  createInitialPlayState, applyPlayStep, isGoalState, solveMazeStrategy,
-  L1_PATTERNS, L2_PATTERNS, L3_PATTERNS, L4_PATTERNS, L5_PATTERNS, L6_PATTERNS,
-  buildLevel1Maze, buildLevel2Maze, buildLevel3Maze, buildLevel4Maze, buildLevel5Maze, buildLevel6Maze,
+  MIN_LEVEL, MAX_LEVEL, LEVEL_RULES, getLevelRule, makeRng, pick, signed, fmtNum, fmtOp, opKey,
+  L1_PATTERNS, L2_PATTERNS, L3_PATTERNS, L4_OPS, L5_OPS, L6_PATTERNS,
   extractLevel1, extractLevel2, extractLevel3, extractLevel4, extractLevel5, extractLevel6,
-} from './relational-core.mjs?v=cv6';
-
+  findInstancesLow, pickFreshLowPattern, buildLureCandidatesLow, l1ShapeDistance,
+} from './relational-core.mjs';
 import {
-  L7_PATTERNS, L8_PATTERNS, L9_PATTERNS, L10_PATTERNS, L11_PATTERNS, L12_PATTERNS,
-  buildLevel7Maze, buildLevel8Maze, buildLevel9Maze, buildLevel10Maze, buildLevel11Maze, buildLevel12Maze,
-  extractLevel7, extractLevel8, extractLevel9, extractLevel10, extractLevel11, extractLevel12,
-} from './relational-high.mjs?v=cv6';
+  L7_PATTERNS, L8_PATTERNS, L9_PATTERNS, L10_PATTERNS, L11_PATTERNS,
+  extractLevel7, extractLevel8, extractLevel9, extractLevel10, extractLevel11,
+  findInstancesHigh, pickFreshHighPattern, buildLureCandidatesHigh,
+} from './relational-high.mjs';
+import {
+  L12_PATTERNS, STREAM_LAW_LABELS, SYM_TOKEN_LABELS,
+  extractLevel12, produceLevel12, pickFreshLevel12Pattern, buildLureCandidatesL12,
+} from './relational-apex.mjs';
 
-export {
-  MIN_LEVEL, MAX_LEVEL, LEVEL_RULES as LEVELS, getLevelRule,
-  DIRS, createInitialPlayState, applyPlayStep, isGoalState, solveMazeStrategy,
-};
-
-const CATALOGS = Object.freeze({
-  1: L1_PATTERNS, 2: L2_PATTERNS, 3: L3_PATTERNS, 4: L4_PATTERNS, 5: L5_PATTERNS, 6: L6_PATTERNS,
-  7: L7_PATTERNS, 8: L8_PATTERNS, 9: L9_PATTERNS, 10: L10_PATTERNS, 11: L11_PATTERNS, 12: L12_PATTERNS,
-});
-
-const BUILDERS = Object.freeze({
-  1: buildLevel1Maze, 2: buildLevel2Maze, 3: buildLevel3Maze, 4: buildLevel4Maze, 5: buildLevel5Maze, 6: buildLevel6Maze,
-  7: buildLevel7Maze, 8: buildLevel8Maze, 9: buildLevel9Maze, 10: buildLevel10Maze, 11: buildLevel11Maze, 12: buildLevel12Maze,
-});
-
-const EXTRACTORS = Object.freeze({
-  1: extractLevel1, 2: extractLevel2, 3: extractLevel3, 4: extractLevel4, 5: extractLevel5, 6: extractLevel6,
-  7: extractLevel7, 8: extractLevel8, 9: extractLevel9, 10: extractLevel10, 11: extractLevel11, 12: extractLevel12,
-});
-
-function specSignature(spec) {
-  const lv = spec.level;
-  if (lv === 1) return `mv5:1:${spec.compass}|${spec.strategy}`;
-  if (lv === 2) return `mv5:2:${spec.shape}|${spec.strategy}`;
-  if (lv === 3) return `mv5:3:${spec.shape}|${spec.tideStrategy}`;
-  if (lv === 4) return `mv5:4:${spec.shape}|${spec.circuitStrategy}`;
-  if (lv === 5) return `mv5:5:${spec.shape}|${spec.budget}`;
-  if (lv === 6) return `mv5:6:${spec.shape}|${spec.warpStrategy}`;
-  if (lv === 7) return `mv5:7:${spec.shape}|${spec.rivalStrategy}`;
-  if (lv === 8) return `mv5:8:${spec.shape}|${spec.beat}|${spec.currentMode}`;
-  if (lv === 9) return `mv5:9:${spec.shape}|${spec.polarityPlan}`;
-  if (lv === 10) return `mv5:10:${spec.shape}|${spec.canonicalCoupling}|${spec.syncStrategy}`;
-  if (lv === 11) return `mv5:11:${spec.shape}|${spec.counterStrategy}`;
-  return `mv5:12:${spec.symmetryClass}|${spec.shape}`;
-}
-
-function specFeatures(spec) {
-  const lv = spec.level;
-  if (lv === 1) return [{ id: 'upright-path', value: spec.compass }, { id: 'kid-strategy', value: spec.strategy }];
-  if (lv === 2) return [{ id: 'route-shape', value: spec.shape }, { id: 'switch-strategy', value: spec.strategy }];
-  if (lv === 3) return [{ id: 'route-shape', value: spec.shape }, { id: 'tide-strategy', value: spec.tideStrategy }];
-  if (lv === 4) return [{ id: 'route-shape', value: spec.shape }, { id: 'circuit-strategy', value: spec.circuitStrategy }];
-  if (lv === 5) return [{ id: 'route-shape', value: spec.shape }, { id: 'energy-profile', value: spec.budget }];
-  if (lv === 6) return [{ id: 'warp-route-shape', value: spec.shape }, { id: 'warp-strategy', value: spec.warpStrategy }];
-  if (lv === 7) return [{ id: 'rival-route-shape', value: spec.shape }, { id: 'rival-strategy', value: spec.rivalStrategy }];
-  if (lv === 8) return [{ id: 'coupled-shape', value: spec.shape }, { id: 'phase-beat', value: `beat-${spec.beat}` }, { id: 'current-strategy', value: spec.currentMode }];
-  if (lv === 9) return [{ id: 'prism-route-shape', value: spec.shape }, { id: 'polarity-plan', value: spec.polarityPlan }];
-  if (lv === 10) return [{ id: 'joint-shape', value: spec.shape }, { id: 'coupling-law', value: spec.canonicalCoupling }, { id: 'sync-strategy', value: spec.syncStrategy }];
-  if (lv === 11) return [{ id: 'counter-shape', value: spec.shape }, { id: 'counter-strategy', value: spec.counterStrategy }];
-  return [{ id: 'constraint-symmetry', value: spec.symmetryClass }, { id: 'macro-skeleton', value: spec.shape }];
-}
-
-const CATALOG_MAPS = new Map();
-function getCatalogMap(level) {
-  if (!CATALOG_MAPS.has(level)) {
-    const map = new Map();
-    for (const spec of CATALOGS[level]) {
-      const sig = specSignature(spec);
-      if (!map.has(sig)) map.set(sig, spec);
-    }
-    CATALOG_MAPS.set(level, map);
-  }
-  return CATALOG_MAPS.get(level);
-}
-
-export function getLevelCatalogueCount(level = 1) {
-  getLevelRule(level);
-  return getCatalogMap(level).size;
-}
-
-export function getLevelCatalogueSample(level = 1) {
-  getLevelRule(level);
-  return [...getCatalogMap(level).values()].map(spec => ({
-    level: spec.level,
-    features: specFeatures(spec),
-    signature: specSignature(spec),
-  }));
-}
+export { MIN_LEVEL, MAX_LEVEL, LEVEL_RULES, getLevelRule, makeRng };
 
 export function patternKey(pattern) {
-  if (!pattern || !Number.isInteger(pattern.level) || !Array.isArray(pattern.features)) {
-    throw new TypeError('Pattern must declare a valid level and features array.');
+  if (!pattern || !Number.isInteger(pattern.level) || pattern.level < MIN_LEVEL || pattern.level > MAX_LEVEL) {
+    throw new TypeError('Relational pattern must declare a valid level (1–12).');
   }
-  getLevelRule(pattern.level);
-  return `mv5:${pattern.level}:${pattern.features.map(f => `${f.id}=${JSON.stringify(f.value)}`).join('|')}`;
-}
-
-export function patternsMatch(first, second) {
-  if (!first || !second || first.level !== second.level) return false;
-  if (!Array.isArray(first.features) || !Array.isArray(second.features)) return false;
-  if (first.features.length !== second.features.length) return false;
-  for (let i = 0; i < first.features.length; i += 1) {
-    if (first.features[i].id !== second.features[i].id) return false;
-    if (JSON.stringify(first.features[i].value) !== JSON.stringify(second.features[i].value)) return false;
+  const lv = pattern.level;
+  if (lv === 1) return `nv4:1:shape:${pattern.steps.join(',')}`;
+  if (lv === 2) return `nv4:2:cycle-add:${pattern.steps.join(',')}`;
+  if (lv === 3 || lv === 4 || lv === 5) return `nv4:${lv}:cycle:${pattern.operations.map(opKey).join('|')}`;
+  if (lv === 6) {
+    if (pattern.subtype === 'drift') return `nv4:6:drift:${pattern.drift}`;
+    if (pattern.subtype === 'scale') return `nv4:6:scale:${opKey(pattern.scale)}`;
+    if (pattern.subtype === 'alt-drift') return `nv4:6:alt:${pattern.drifts.join(',')}`;
+    return `nv4:6:mix:${pattern.ops.map(opKey).join('|')}`;
   }
-  return true;
-}
-
-export function comparePatterns(first, second) {
-  if (!first || !second || first.level !== second.level) return [];
-  const diffs = [];
-  const len = Math.max(first.features.length, second.features.length);
-  for (let i = 0; i < len; i += 1) {
-    const a = first.features[i];
-    const b = second.features[i];
-    if (!a || !b || a.id !== b.id || JSON.stringify(a.value) !== JSON.stringify(b.value)) {
-      diffs.push({ index: i, id: a?.id || b?.id || `part-${i}`, first: a?.value, second: b?.value });
+  if (lv === 7) return `nv4:7:rec:${pattern.w1},${pattern.w2},${pattern.offset}`;
+  if (lv === 8) return `nv4:8:dual:${opKey(pattern.streamA)}|${opKey(pattern.streamB)}`;
+  if (lv === 9) {
+    if (pattern.gate === 'sign') return `nv4:9:sign:${pattern.nonNegStep},${pattern.negStep}`;
+    if (pattern.gate === 'parity-halve') return `nv4:9:ph:${pattern.evenShift},${pattern.oddStep}`;
+    return `nv4:9:pa:${pattern.evenShift},${pattern.oddMul},${pattern.oddShift}`;
+  }
+  if (lv === 10) {
+    if (pattern.topology === 'mutual') {
+      return `nv4:10:mut:${pattern.signA},${pattern.signB},${pattern.offsetA},${pattern.offsetB}`;
     }
+    return `nv4:10:${pattern.topology}:${pattern.sign},${pattern.offset},${opKey(pattern.driverOp)}`;
   }
-  return diffs;
+  if (lv === 11) {
+    if (pattern.subtype === 'dual-drift') return `nv4:11:dd:${pattern.dA},${pattern.dB}`;
+    if (pattern.subtype === 'a-drift-b-op') return `nv4:11:ad:${pattern.dA}|${opKey(pattern.opB)}`;
+    return `nv4:11:bd:${opKey(pattern.opA)}|${pattern.dB}`;
+  }
+  // Level 12
+  if (pattern.subtype === 'dual-iso') return `nv4:12:dual:${pattern.lawA}|${pattern.lawB}`;
+  if (pattern.subtype === 'b-to-a-iso' || pattern.subtype === 'a-to-b-iso') {
+    return `nv4:12:${pattern.subtype}:${pattern.sign},${pattern.offsetSign},${pattern.driverLaw}`;
+  }
+  if (pattern.subtype === 'mutual-iso') {
+    return `nv4:12:mut:${pattern.signA},${pattern.signB},${pattern.offsetSignA},${pattern.offsetSignB}`;
+  }
+  return `nv4:12:cyc:${pattern.tokens.join('|')}`;
 }
 
-export function patternDistance(first, second) {
-  if (!first || !second || first.level !== second.level) return Infinity;
-  return comparePatterns(first, second).length;
+export function patternsMatch(a, b) {
+  if (!a || !b || a.level !== b.level) return false;
+  try { return patternKey(a) === patternKey(b); } catch { return false; }
 }
 
-export function extractPattern(maze) {
-  if (!maze || !Number.isInteger(maze.level)) throw new TypeError('Maze must declare a valid level.');
-  getLevelRule(maze.level);
-  const res = EXTRACTORS[maze.level](maze);
-  if (!res) throw new Error(`Level ${maze.level} maze is unsolvable.`);
-  return {
-    level: res.level,
-    features: res.features.map(f => ({ id: f.id, value: f.value })),
-    signature: res.signature,
-  };
+export function extractRelationalPattern(terms, level) {
+  if (!Number.isInteger(level) || level < MIN_LEVEL || level > MAX_LEVEL) return null;
+  if (level === 1) return extractLevel1(terms);
+  if (level === 2) return extractLevel2(terms);
+  if (level === 3) return extractLevel3(terms);
+  if (level === 4) return extractLevel4(terms);
+  if (level === 5) return extractLevel5(terms);
+  if (level === 6) return extractLevel6(terms);
+  if (level === 7) return extractLevel7(terms);
+  if (level === 8) return extractLevel8(terms);
+  if (level === 9) return extractLevel9(terms);
+  if (level === 10) return extractLevel10(terms);
+  if (level === 11) return extractLevel11(terms);
+  return extractLevel12(terms);
 }
 
-export function transformMaze(maze, options = {}) {
-  const transformed = rawTransformMaze(maze, options);
-  const extracted = EXTRACTORS[transformed.level](transformed);
-  if (!extracted) return transformed;
-  return {
-    ...transformed,
-    solution: extracted.solved.path,
-    partnerSolution: extracted.solved.partnerPath || null,
-    pattern: {
-      level: extracted.level,
-      features: extracted.features,
-      signature: extracted.signature,
-    },
-  };
+const fmtStep0 = d => (d === 0 ? '0' : signed(d));
+
+function fmtRecTerm(w, label, first = false) {
+  if (w === 0) return '';
+  if (first) {
+    if (w === 1) return label;
+    if (w === -1) return `−${label}`;
+    return `${fmtNum(w)}·${label}`;
+  }
+  if (w === 1) return ` + ${label}`;
+  if (w === -1) return ` − ${label}`;
+  return w > 0 ? ` + ${w}·${label}` : ` − ${Math.abs(w)}·${label}`;
 }
 
-function compassContrast(a, b) {
-  const minLen = Math.min(a.length, b.length);
-  let diff = Math.abs(a.length - b.length);
-  for (let i = 0; i < minLen; i += 1) if (a[i] !== b[i]) diff += 1;
-  return diff;
+function fmtOffsetSign(code) {
+  if (code === '0') return '';
+  return code === '+' ? ' + c' : ' − c';
 }
 
-function buildVerifiedFromSpec(level, spec, seed, sourceMaze = null) {
-  const builder = BUILDERS[level];
-  const expected = { level, features: specFeatures(spec), signature: specSignature(spec) };
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const trialSeed = attempt === 0 ? seed : `${seed}|retry:${attempt}`;
-    const built = builder(spec, trialSeed, sourceMaze);
-    const extracted = EXTRACTORS[level](built);
-    if (!extracted) continue;
-    const pat = { level: extracted.level, features: extracted.features, signature: extracted.signature };
-    if (patternsMatch(pat, expected)) {
-      return {
-        ...built,
-        seed: String(seed),
-        solution: extracted.solved.path,
-        partnerSolution: extracted.solved.partnerPath || null,
-        optimalSteps: extracted.solved.steps,
-        pattern: pat,
-      };
+export function describeRelationalPattern(pattern) {
+  if (!pattern) return '';
+  const lv = pattern.level;
+  if (lv === 1) return `Steps: ${pattern.steps.map(fmtStep0).join(', ')}`;
+  if (lv === 2) return `${signed(pattern.steps[0])}, ${signed(pattern.steps[1])}`;
+  if (lv === 3 || lv === 4 || lv === 5) return pattern.operations.map(fmtOp).join(', ');
+  if (lv === 6) {
+    if (pattern.subtype === 'drift') return `Step changes by ${signed(pattern.drift)} each jump`;
+    if (pattern.subtype === 'scale') return `Step scales by ${fmtOp(pattern.scale)} each jump`;
+    if (pattern.subtype === 'alt-drift') return `Step alternates ${signed(pattern.drifts[0])}, ${signed(pattern.drifts[1])}`;
+    return `Step meta-cycle: ${pattern.ops.map(fmtOp).join(', ')}`;
+  }
+  if (lv === 7) {
+    const t1 = fmtRecTerm(pattern.w1, 'prev', true);
+    const t2 = fmtRecTerm(pattern.w2, 'prior', !t1);
+    const off = pattern.offset === 0 ? '' : ` ${pattern.offset > 0 ? '+' : '−'} ${Math.abs(pattern.offset)}`;
+    return `next = ${t1}${t2}${off}`;
+  }
+  if (lv === 8) return `Stream A: ${fmtOp(pattern.streamA)} · Stream B: ${fmtOp(pattern.streamB)}`;
+  if (lv === 9) {
+    if (pattern.gate === 'sign') return `If ≥ 0: ${signed(pattern.nonNegStep)} · If < 0: ${signed(pattern.negStep)}`;
+    if (pattern.gate === 'parity-halve') {
+      const sh = pattern.evenShift === 0 ? '' : ` ${pattern.evenShift > 0 ? '+' : '−'} ${Math.abs(pattern.evenShift)}`;
+      return `If even: ÷2${sh} · If odd: ${signed(pattern.oddStep)}`;
     }
+    const sh = pattern.evenShift === 0 ? '' : ` ${pattern.evenShift > 0 ? '+' : '−'} ${Math.abs(pattern.evenShift)}`;
+    const osh = pattern.oddShift > 0 ? `+ ${pattern.oddShift}` : `− ${Math.abs(pattern.oddShift)}`;
+    return `If even: ÷2${sh} · If odd: ×3 ${osh}`;
   }
-  const built = builder(spec, `${seed}|clean`, sourceMaze);
-  const extracted = EXTRACTORS[level](built);
-  if (!extracted) throw new Error(`Failed to synthesize valid Level ${level} maze.`);
-  return {
-    ...built,
-    seed: String(seed),
-    solution: extracted.solved.path,
-    partnerSolution: extracted.solved.partnerPath || null,
-    optimalSteps: extracted.solved.steps,
-    pattern: { level: extracted.level, features: extracted.features, signature: extracted.signature },
-  };
+  if (lv === 10) {
+    if (pattern.topology === 'b-to-a') {
+      const off = pattern.offset === 0 ? '' : ` ${pattern.offset > 0 ? '+' : '−'} ${Math.abs(pattern.offset)}`;
+      return `B→A: A' = A ${pattern.sign > 0 ? '+' : '−'} B${off} · B: ${fmtOp(pattern.driverOp)}`;
+    }
+    if (pattern.topology === 'a-to-b') {
+      const off = pattern.offset === 0 ? '' : ` ${pattern.offset > 0 ? '+' : '−'} ${Math.abs(pattern.offset)}`;
+      return `A→B: A: ${fmtOp(pattern.driverOp)} · B' = B ${pattern.sign > 0 ? '+' : '−'} A${off}`;
+    }
+    const oA = pattern.offsetA === 0 ? '' : ` ${pattern.offsetA > 0 ? '+' : '−'} ${Math.abs(pattern.offsetA)}`;
+    const oB = pattern.offsetB === 0 ? '' : ` ${pattern.offsetB > 0 ? '+' : '−'} ${Math.abs(pattern.offsetB)}`;
+    return `A↔B: A' = A ${pattern.signA > 0 ? '+' : '−'} B${oA} · B' = B ${pattern.signB > 0 ? '+' : '−'} A${oB}`;
+  }
+  if (lv === 11) {
+    if (pattern.subtype === 'dual-drift') {
+      return `Stream A: step ${signed(pattern.dA)}/jump · Stream B: step ${signed(pattern.dB)}/jump`;
+    }
+    if (pattern.subtype === 'a-drift-b-op') {
+      return `Stream A: step ${signed(pattern.dA)}/jump · Stream B: ${fmtOp(pattern.opB)}`;
+    }
+    return `Stream A: ${fmtOp(pattern.opA)} · Stream B: step ${signed(pattern.dB)}/jump`;
+  }
+  // Level 12
+  if (pattern.subtype === 'dual-iso') {
+    return `A: ${STREAM_LAW_LABELS[pattern.lawA]} · B: ${STREAM_LAW_LABELS[pattern.lawB]}`;
+  }
+  if (pattern.subtype === 'b-to-a-iso') {
+    return `B→A (${pattern.sign > 0 ? '+B' : '−B'}${fmtOffsetSign(pattern.offsetSign)}) · B: ${STREAM_LAW_LABELS[pattern.driverLaw]}`;
+  }
+  if (pattern.subtype === 'a-to-b-iso') {
+    return `A→B (${pattern.sign > 0 ? '+A' : '−A'}${fmtOffsetSign(pattern.offsetSign)}) · A: ${STREAM_LAW_LABELS[pattern.driverLaw]}`;
+  }
+  if (pattern.subtype === 'mutual-iso') {
+    const aPart = `${pattern.signA > 0 ? '+B' : '−B'}${fmtOffsetSign(pattern.offsetSignA)}`;
+    const bPart = `${pattern.signB > 0 ? '+A' : '−A'}${fmtOffsetSign(pattern.offsetSignB)}`;
+    return `Mutual A↔B (A': ${aPart} · B': ${bPart})`;
+  }
+  return `Symbolic cycle: ${pattern.tokens.map(t => SYM_TOKEN_LABELS[t]).join(', ')}`;
 }
 
-function findSpecForPattern(level, pattern) {
-  if (!pattern || pattern.level !== level) return null;
-  const map = getCatalogMap(level);
-  if (pattern.signature && map.has(pattern.signature)) return map.get(pattern.signature);
-  for (const spec of CATALOGS[level]) {
-    const candidate = { level, features: specFeatures(spec), signature: specSignature(spec) };
-    if (patternsMatch(candidate, pattern)) return spec;
+export function inspectRelationalSeries(terms, level) {
+  const pattern = extractRelationalPattern(terms, level);
+  if (!pattern) return null;
+  const label = describeRelationalPattern(pattern);
+  const steps = [];
+  if (level <= 5) {
+    for (let i = 0; i < terms.length - 1; i += 1) {
+      const opText = level === 1 ? fmtStep0(pattern.steps[i])
+        : level === 2 ? signed(pattern.steps[i % 2])
+        : fmtOp(pattern.operations[i % pattern.operations.length]);
+      steps.push(`${fmtNum(terms[i])} → ${fmtNum(terms[i + 1])} (${opText})`);
+    }
+    return { pattern, label, steps };
   }
+  if (level === 6) {
+    const diffs = terms.slice(0, -1).map((v, i) => terms[i + 1] - v);
+    steps.push(`1st gaps: ${diffs.map(signed).join(', ')}`);
+    steps.push(`Meta-law: ${label}`);
+    return { pattern, label, steps };
+  }
+  if (level === 7) {
+    for (let i = 2; i < terms.length; i += 1) {
+      steps.push(`(${fmtNum(terms[i - 2])}, ${fmtNum(terms[i - 1])}) → ${fmtNum(terms[i])}`);
+    }
+    return { pattern, label, steps };
+  }
+  if (level === 8 || level === 10 || level === 11 || (level === 12 && pattern.subtype !== 'cycle-iso')) {
+    const a = terms.filter((_, i) => i % 2 === 0);
+    const b = terms.filter((_, i) => i % 2 === 1);
+    steps.push(`Stream A (odd): ${a.map(fmtNum).join(', ')}`);
+    steps.push(`Stream B (even): ${b.map(fmtNum).join(', ')}`);
+    return { pattern, label, steps, streams: { a, b } };
+  }
+  if (level === 9) {
+    for (let i = 0; i < terms.length - 1; i += 1) {
+      const cond = pattern.gate === 'sign'
+        ? (terms[i] >= 0 ? '≥0' : '<0')
+        : (Math.abs(terms[i]) % 2 === 0 ? 'even' : 'odd');
+      steps.push(`${fmtNum(terms[i])} [${cond}] → ${fmtNum(terms[i + 1])}`);
+    }
+    return { pattern, label, steps };
+  }
+  // Level 12 cycle-iso
+  steps.push(`4-step symbolic architecture: ${pattern.tokens.map(t => SYM_TOKEN_LABELS[t]).join(' → ')}`);
+  return { pattern, label, steps };
+}
+
+export function getLevelCatalogueCount(level) {
+  if (level === 1) return L1_PATTERNS.length;
+  if (level === 2) return L2_PATTERNS.length;
+  if (level === 3) return L3_PATTERNS.length;
+  if (level === 4) return L4_OPS.length ** 3 - L4_OPS.length; // primitive 3-cycles (> 39,000)
+  if (level === 5) return L5_OPS.length ** 4 - L5_OPS.length ** 2; // primitive 4-cycles (> 610,000)
+  if (level === 6) return L6_PATTERNS.length;
+  if (level === 7) return L7_PATTERNS.length;
+  if (level === 8) return L8_PATTERNS.length;
+  if (level === 9) return L9_PATTERNS.length;
+  if (level === 10) return L10_PATTERNS.length;
+  if (level === 11) return L11_PATTERNS.length;
+  if (level === 12) return L12_PATTERNS.length;
+  return 0;
+}
+
+export function getLevelCatalogueSample(level) {
+  if (level === 1) return L1_PATTERNS;
+  if (level === 2) return L2_PATTERNS;
+  if (level === 3) return L3_PATTERNS;
+  if (level === 6) return L6_PATTERNS;
+  if (level === 7) return L7_PATTERNS;
+  if (level === 8) return L8_PATTERNS;
+  if (level === 9) return L9_PATTERNS;
+  if (level === 10) return L10_PATTERNS;
+  if (level === 11) return L11_PATTERNS;
+  if (level === 12) return L12_PATTERNS;
   return null;
 }
 
-export function createPatternMaze({
+function findInstance(pattern, rng, avoidTerms = null) {
+  const key = patternKey(pattern);
+  if (pattern.level <= 6) return findInstancesLow(pattern, key, rng, avoidTerms);
+  if (pattern.level <= 11) return findInstancesHigh(pattern, key, rng, avoidTerms);
+  return produceLevel12(pattern, rng, avoidTerms);
+}
+
+function pickFreshPattern(level, rng) {
+  if (level <= 6) return pickFreshLowPattern(level, rng);
+  if (level <= 11) return pickFreshHighPattern(level, rng);
+  return pickFreshLevel12Pattern(rng);
+}
+
+function buildLures(level, avoidPattern, rng, lureSlot) {
+  if (level <= 6) return buildLureCandidatesLow(level, avoidPattern, rng, lureSlot);
+  if (level <= 11) return buildLureCandidatesHigh(level, avoidPattern, rng, lureSlot);
+  return buildLureCandidatesL12(avoidPattern, rng, lureSlot);
+}
+
+// ============================================================================
+// Main v4 Series Generator
+// ============================================================================
+
+export function createRelationalSeries({
   level = 1,
-  seed = 'mazevision',
-  sourceMaze = null,
+  seed = 'numbervision-v4',
   matchPattern = null,
   avoidPattern = null,
+  sourceSeries = null,
   nearMiss = false,
-  differenceIndex = null,
-  excludedPatternKeys = null,
+  lureSlot = 0,
+  excludedPatternKeys = [],
 } = {}) {
-  getLevelRule(level);
-  const rng = makeRng(`${seed}|select:L${level}`);
-  const catalog = CATALOGS[level];
-  const excluded = excludedPatternKeys instanceof Set
-    ? excludedPatternKeys
-    : Array.isArray(excludedPatternKeys)
-      ? new Set(excludedPatternKeys)
-      : new Set();
-
-  if (matchPattern) {
-    if (matchPattern.level !== level) throw new Error('Match pattern level does not match requested level.');
-    if (sourceMaze && !patternsMatch(extractPattern(sourceMaze), matchPattern)) {
-      throw new Error('Supplied sourceMaze does not match matchPattern.');
-    }
-    const spec = findSpecForPattern(level, matchPattern);
-    if (!spec) throw new Error('No matching source pattern found in level catalog.');
-    let maze = buildVerifiedFromSpec(level, spec, seed, sourceMaze);
-    if (level >= 2 && sourceMaze && maze.start === sourceMaze.start && maze.end === sourceMaze.end
-        && JSON.stringify(maze.cells) === JSON.stringify(sourceMaze.cells)) {
-      const variants = [
-        { turns: 1, reflect: false },
-        { turns: 2, reflect: false },
-        { turns: 3, reflect: false },
-        { turns: 0, reflect: true },
-        { turns: 1, reflect: true },
-        { turns: 2, reflect: true },
-        { turns: 3, reflect: true },
-      ];
-      const offset = Math.floor(rng() * variants.length);
-      for (let i = 0; i < variants.length; i += 1) {
-        const candidate = transformMaze(maze, variants[(offset + i) % variants.length]);
-        if ((candidate.start !== sourceMaze.start || candidate.end !== sourceMaze.end
-            || JSON.stringify(candidate.cells) !== JSON.stringify(sourceMaze.cells))
-            && patternsMatch(extractPattern(candidate), matchPattern)) {
-          maze = candidate;
-          break;
-        }
-      }
-    }
-    if (!patternsMatch(extractPattern(maze), matchPattern)) {
-      throw new Error('Constructed match maze failed zero-trust pattern verification.');
-    }
-    return {
-      ...maze,
-      generation: { method: 'match', intendedMatch: true, actualDifferences: [] },
-    };
+  if (!Number.isInteger(level) || level < MIN_LEVEL || level > MAX_LEVEL) {
+    throw new RangeError(`Pattern level must be from ${MIN_LEVEL} to ${MAX_LEVEL}.`);
+  }
+  if (!Array.isArray(excludedPatternKeys) || excludedPatternKeys.some(k => typeof k !== 'string')) {
+    throw new TypeError('Excluded pattern identities must be an array of keys.');
   }
 
-  if (avoidPattern) {
-    const avoidKey = patternKey(avoidPattern);
-    const avoidFeatures = avoidPattern.features || [];
-    const targetDiffIdx = Number.isInteger(differenceIndex) ? differenceIndex % avoidFeatures.length : null;
-    const isFresh = spec => {
-      const k = patternKey({ level, features: specFeatures(spec), signature: specSignature(spec) });
-      return k !== avoidKey && !excluded.has(k);
-    };
+  const sessionSeed = String(seed);
+  const rng = makeRng(`${sessionSeed}|nv4`);
 
-    let chosenSpec = null;
-    if (level === 1) {
-      const avoidCompass = avoidFeatures[0]?.value || '';
-      const avoidStrat = avoidFeatures[1]?.value || '';
-      const highContrast = [];
-      for (let probe = 0; probe < 120; probe += 1) {
-        const cand = catalog[Math.floor(rng() * catalog.length)];
-        if (!isFresh(cand)) continue;
-        const cDist = compassContrast(avoidCompass, cand.compass);
-        if (targetDiffIdx === 1 && cand.strategy !== avoidStrat && cDist >= 2) {
-          chosenSpec = cand;
-          break;
-        }
-        if (cDist >= 3) highContrast.push(cand);
-      }
-      if (!chosenSpec && highContrast.length) chosenSpec = pick(highContrast, rng);
-    } else if (nearMiss && targetDiffIdx !== null) {
-      const matches = [];
-      for (let i = 0; i < catalog.length; i += 1) {
-        const cand = catalog[i];
-        const cf = specFeatures(cand);
-        let diffs = 0;
-        let diffAt = -1;
-        for (let j = 0; j < cf.length; j += 1) {
-          if (JSON.stringify(cf[j].value) !== JSON.stringify(avoidFeatures[j]?.value)) {
-            diffs += 1;
-            diffAt = j;
-          }
-        }
-        if (diffs === 1 && diffAt === targetDiffIdx && isFresh(cand)) {
-          matches.push(cand);
-          if (matches.length >= 24) break;
-        }
-      }
-      if (matches.length) chosenSpec = pick(matches, rng);
+  if (sourceSeries) {
+    const expectedRef = matchPattern || avoidPattern;
+    if (expectedRef && (!Array.isArray(sourceSeries.terms)
+        || !patternsMatch(extractRelationalPattern(sourceSeries.terms, level), expectedRef))) {
+      throw new TypeError('The source series must visibly contain the referenced pattern.');
     }
+  }
 
-    if (!chosenSpec) {
-      for (let probe = 0; probe < 200; probe += 1) {
-        const cand = catalog[Math.floor(rng() * catalog.length)];
-        if (isFresh(cand)) { chosenSpec = cand; break; }
-      }
+  // 1. Intentional Match
+  if (matchPattern) {
+    if (matchPattern.level !== level) throw new TypeError('Matching pattern must belong to the selected level.');
+    patternKey(matchPattern);
+    if (avoidPattern && patternsMatch(matchPattern, avoidPattern)) {
+      throw new TypeError('A series cannot both match and avoid the same pattern.');
     }
-    if (!chosenSpec) {
-      chosenSpec = catalog.find(spec => patternKey({ level, features: specFeatures(spec), signature: specSignature(spec) }) !== avoidKey) || catalog[0];
-    }
-
-    const maze = buildVerifiedFromSpec(level, chosenSpec, seed, sourceMaze);
-    const extracted = extractPattern(maze);
-    if (patternsMatch(extracted, avoidPattern)) {
-      throw new Error('Avoided pattern collided during generation.');
-    }
+    const inst = findInstance(matchPattern, rng, sourceSeries?.terms || null);
+    if (!inst) throw new TypeError('This pattern cannot be instantiated with varied bounded integers.');
     return {
-      ...maze,
+      level, seed: sessionSeed, terms: inst.terms, pattern: extractRelationalPattern(inst.terms, level),
+      nextValue: inst.nextValue,
       generation: {
-        method: nearMiss ? 'near-miss' : 'fresh-nonmatch',
-        intendedMatch: false,
-        actualDifferences: comparePatterns(avoidPattern, extracted).map(d => d.id),
+        method: level === 12 ? 'same-structure-new-params' : 'same-rule-new-start',
+        ...(sourceSeries ? { sourceSeed: sourceSeries.seed } : {}),
       },
     };
   }
 
-  let chosenSpec = null;
-  for (let probe = 0; probe < 250; probe += 1) {
-    const cand = catalog[Math.floor(rng() * catalog.length)];
-    const k = patternKey({ level, features: specFeatures(cand), signature: specSignature(cand) });
-    if (!excluded.has(k)) { chosenSpec = cand; break; }
+  // 2. Non-Match (Targeted Lure or Fresh)
+  const avoidKey = avoidPattern ? patternKey(avoidPattern) : null;
+  const fullExcluded = new Set(excludedPatternKeys);
+  if (avoidKey) fullExcluded.add(avoidKey);
+  const recentExcluded = new Set(excludedPatternKeys.slice(-Math.min(8, Math.max(3, excludedPatternKeys.length))));
+  if (avoidKey) recentExcluded.add(avoidKey);
+
+  // 2a. Targeted Lure (high-contrast on L1, adversarial on L2–L12)
+  if (nearMiss && avoidPattern && avoidPattern.level === level) {
+    const lureGroups = buildLures(level, avoidPattern, rng, lureSlot);
+    for (const strict of [true, false]) {
+      const excl = strict ? fullExcluded : recentExcluded;
+      for (const group of lureGroups) {
+        const valid = group.candidates.filter(cand => {
+          const k = patternKey(cand);
+          return k !== avoidKey && !excl.has(k);
+        });
+        if (!valid.length) continue;
+        for (let attempt = 0; attempt < Math.min(16, valid.length * 2); attempt += 1) {
+          const chosen = valid.length === 1 ? valid[0] : pick(valid, rng);
+          const inst = findInstance(chosen, rng, sourceSeries?.terms || null);
+          if (inst) {
+            return {
+              level, seed: sessionSeed, terms: inst.terms, pattern: extractRelationalPattern(inst.terms, level),
+              nextValue: inst.nextValue,
+              generation: { method: group.method, ...(sourceSeries ? { sourceSeed: sourceSeries.seed } : {}) },
+            };
+          }
+        }
+      }
+    }
   }
-  if (!chosenSpec) chosenSpec = pick(catalog, rng);
-  const maze = buildVerifiedFromSpec(level, chosenSpec, seed, sourceMaze);
-  return {
-    ...maze,
-    generation: { method: 'fresh', intendedMatch: false, actualDifferences: [] },
-  };
-}
 
-const STRATEGY_LABELS = Object.freeze({
-  'star-shortcut': 'Star Shortcut (safe path around the Ember)',
-  'switch-unlock': 'Color Switch (opens the glowing gate)',
-  switch: 'Switch Circuit wins (faster than open bypass)',
-  bypass: 'Open Bypass wins (faster than taking the switch)',
-  'even-gate': 'Even-beat Tide Gate',
-  'odd-gate': 'Odd-beat Tide Gate',
-  'bypass-tide': 'Bypass around the Tide Gate',
-  'chain-unlock': 'Causal Chain Unlock (S1 → G1 → S2 → G2)',
-  'short-circuit': 'Single Short-Circuit (direct Switch → Goal Gate)',
-  'bypass-circuit': 'Circuit Bypass (open corridor beats decoy switches)',
-  'portal-shortcut': 'Warp Portal Shortcut beats walking',
-  'walk-beats-portal': 'Walking beats the trap Portal',
-  'beat-rival': 'Beat the Rival Pulse on its open window',
-  'flank-around': 'Flank around the Rival Pulse',
-  'lock-rival': 'Lock-Out Switch opens shielded bypass',
-  'ride-forward': 'Ride the Corridor Current forward',
-  'invert-current': 'Hit the Inverter Switch to reverse the Current',
-  'single-flip': 'Single Polarity Flip (Blue → Amber)',
-  'double-flip': 'Double Polarity Flip (Blue → Amber → Blue)',
-  'stay-blue': 'Stay Blue (skip the tempting Prism)',
-  parallel: 'Parallel lockstep (same direction)',
-  mirror: 'Mirror lockstep (flipped across axis)',
-  inverse: 'Inverse lockstep (opposite directions)',
-  'relay-handoff': 'Relay Handoff (Alpha unlocks Beta’s gate)',
-  'stall-align': 'Wall-Stall Alignment (Beta holds on a wall)',
-  'direct-sync': 'Direct Synchronized Arrival',
-  'tempo-rush': 'Tempo-Rush (beat the Sentinel to the bridge)',
-  'feint-bait': 'Feint & Bait (reset the Sentinel via sensor)',
-  'cut-off': 'Cut-Off Breaker (disable the Sentinel rail)',
-  'sequential-gate': 'Sequential Prerequisite (Switch/Gate or Well/Drain)',
-  'cyclic-inversion': 'Global Inversion (Polarity Prism or Current Flip)',
-  'coupled-synchrony': 'Space-Time Synchrony (3-Beat Lock or Rival-Current)',
-  'reactive-counter': 'Reactive Counter-Play (Sentinel Feint or Cut-Off)',
-});
+  // 2b. Fresh Non-Match Pattern
+  for (const strict of [true, false]) {
+    const excl = strict ? fullExcluded : recentExcluded;
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      const cand = pickFreshPattern(level, rng);
+      if (!cand) continue;
+      const k = patternKey(cand);
+      if (k === avoidKey || excl.has(k)) continue;
+      // On Level 1, keep fresh non-matches clearly distinct from the avoided shape for 5-year-old clarity
+      if (level === 1 && avoidPattern && attempt < 90) {
+        const { sum, dirDiffs } = l1ShapeDistance(cand, avoidPattern);
+        if (sum < 4 || dirDiffs < 2) continue;
+      }
+      const inst = findInstance(cand, rng, sourceSeries?.terms || null);
+      if (inst) {
+        return {
+          level, seed: sessionSeed, terms: inst.terms, pattern: extractRelationalPattern(inst.terms, level),
+          nextValue: inst.nextValue,
+          generation: { method: 'fresh-pattern' },
+        };
+      }
+    }
+  }
 
-function formatCompassArrows(word) {
-  const map = { N: '↑', E: '→', S: '↓', W: '←' };
-  return [...String(word || '')].map(c => map[c] || c).join(' ');
-}
-
-function formatTurnTokens(shape) {
-  if (!shape) return 'straight';
-  return String(shape)
-    .replace(/>>/g, ' ⟶ [Warp] ⟶ ')
-    .replace(/F/g, '↑')
-    .replace(/L/g, '↰')
-    .replace(/R/g, '↱')
-    .replace(/B/g, '↺');
-}
-
-export function describePattern(pattern) {
-  if (!pattern || !Array.isArray(pattern.features)) return [];
-  return pattern.features.map(f => {
-    if (f.id === 'upright-path') return `Upright steps: ${formatCompassArrows(f.value)}`;
-    if (f.id === 'energy-profile') return `Energy sequence: ${f.value}`;
-    if (f.id === 'phase-beat') return `3-Beat Gate Lock: ${String(f.value).replace('beat-', 'Beat ')}`;
-    if (STRATEGY_LABELS[f.value]) return STRATEGY_LABELS[f.value];
-    return `Turn signature: ${formatTurnTokens(f.value)}`;
-  });
-}
-
-export function inspectMaze(maze) {
-  const solved = solveMazeStrategy(maze);
-  const pattern = extractPattern(maze);
-  return {
-    level: maze.level,
-    size: maze.size,
-    optimalSteps: solved ? solved.steps : 0,
-    solution: solved ? solved.path : [],
-    partnerSolution: solved?.partnerPath || null,
-    pattern,
-    descriptions: describePattern(pattern),
-    mechanicsSummary: {
-      hazards: (maze.mechanics?.hazards || []).length,
-      switches: (maze.mechanics?.switches || []).length,
-      gates: (maze.mechanics?.gates || []).length,
-      energy: (maze.mechanics?.energy || []).length,
-      portals: (maze.mechanics?.portals || []).length,
-      currents: (maze.mechanics?.currents || []).length,
-      prisms: (maze.mechanics?.prisms || []).length,
-      hasPartner: Boolean(maze.mechanics?.partner),
-      hasSentinel: Boolean(maze.mechanics?.sentinel),
-    },
-  };
+  throw new Error(`Unable to generate a bounded relational series for level ${level}.`);
 }
