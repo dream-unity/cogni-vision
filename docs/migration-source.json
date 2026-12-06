@@ -5,7 +5,8 @@
     {
       "sourcePath": "cognivision/README.md",
       "destinationPath": "docs/mazevision-design-notes.md",
-      "sourceSha256": "20351cc2d4dac1929beb586e664987d2fc21b172c5edae31cbc40b8c49c355e7"
+      "sourceSha256": "20351cc2d4dac1929beb586e664987d2fc21b172c5edae31cbc40b8c49c355e7",
+      "exactOriginalPath": "docs/archive/website/cognivision/README.md"
     },
     {
       "sourcePath": "cognivision/drawing.mjs",
@@ -75,7 +76,8 @@
     {
       "sourcePath": "cognivision/numbervision/index.html",
       "destinationPath": "numbervision/index.html",
-      "sourceSha256": "3878dd0a2a636917cf66483fc6f130b3cbd1dec5a2d6ca29a071179d467e7c41"
+      "sourceSha256": "3878dd0a2a636917cf66483fc6f130b3cbd1dec5a2d6ca29a071179d467e7c41",
+      "exactOriginalPath": "docs/archive/website/cognivision/numbervision/index.html"
     },
     {
       "sourcePath": "cognivision/patterns.mjs",
@@ -115,7 +117,8 @@
     {
       "sourcePath": "numbervision/README.md",
       "destinationPath": "numbervision/README.md",
-      "sourceSha256": "f171872c88376c654fc20efd1bb7f933fd70c6a41c6b66d1b5222a67ec92114f"
+      "sourceSha256": "f171872c88376c654fc20efd1bb7f933fd70c6a41c6b66d1b5222a67ec92114f",
+      "exactOriginalPath": "docs/archive/website/numbervision/README.md"
     },
     {
       "sourcePath": "numbervision/engine.mjs",
@@ -135,7 +138,8 @@
     {
       "sourcePath": "numbervision/game.mjs",
       "destinationPath": "numbervision/game.mjs",
-      "sourceSha256": "7614ad3876d4c7995efd2564290d8e62a957db44c9b922a5bed18a8e05567694"
+      "sourceSha256": "7614ad3876d4c7995efd2564290d8e62a957db44c9b922a5bed18a8e05567694",
+      "exactOriginalPath": "docs/archive/website/numbervision/game.mjs"
     },
     {
       "sourcePath": "numbervision/icon.svg",
@@ -175,47 +179,56 @@
     {
       "sourcePath": "tests/cognivision-controls.test.cjs",
       "destinationPath": "tests/cognivision-controls.test.cjs",
-      "sourceSha256": "386a24dcd77b06241d15ad17066b383f2179b3fd497e404da784f3545abdad8e"
+      "sourceSha256": "386a24dcd77b06241d15ad17066b383f2179b3fd497e404da784f3545abdad8e",
+      "exactOriginalPath": "docs/archive/website/tests/cognivision-controls.test.cjs"
     },
     {
       "sourcePath": "tests/cognivision-examples.test.cjs",
       "destinationPath": "tests/cognivision-examples.test.cjs",
-      "sourceSha256": "494d34628288ab2472c7287f970b2f88564b663a1c41a5526a884f86abd9ae0c"
+      "sourceSha256": "494d34628288ab2472c7287f970b2f88564b663a1c41a5526a884f86abd9ae0c",
+      "exactOriginalPath": "docs/archive/website/tests/cognivision-examples.test.cjs"
     },
     {
       "sourcePath": "tests/cognivision-nback.test.cjs",
       "destinationPath": "tests/cognivision-nback.test.cjs",
-      "sourceSha256": "33b40bb8937d361720ae9c84ac253aca048e6049eb2f2258923978c438c0e04c"
+      "sourceSha256": "33b40bb8937d361720ae9c84ac253aca048e6049eb2f2258923978c438c0e04c",
+      "exactOriginalPath": "docs/archive/website/tests/cognivision-nback.test.cjs"
     },
     {
       "sourcePath": "tests/cognivision-patterns.test.cjs",
       "destinationPath": "tests/cognivision-patterns.test.cjs",
-      "sourceSha256": "72566e0e6c8b8d3fa9973b88f2a97339c462c71a597d684eeadf87ee3bd61668"
+      "sourceSha256": "72566e0e6c8b8d3fa9973b88f2a97339c462c71a597d684eeadf87ee3bd61668",
+      "exactOriginalPath": "docs/archive/website/tests/cognivision-patterns.test.cjs"
     },
     {
       "sourcePath": "tests/cognivision-progression.test.cjs",
       "destinationPath": "tests/cognivision-progression.test.cjs",
-      "sourceSha256": "3d4135d0f55b9355536e27f3b7f16217ff00e7cc9a47105e35361f0d59adb931"
+      "sourceSha256": "3d4135d0f55b9355536e27f3b7f16217ff00e7cc9a47105e35361f0d59adb931",
+      "exactOriginalPath": "docs/archive/website/tests/cognivision-progression.test.cjs"
     },
     {
       "sourcePath": "tests/cognivision-relational.test.cjs",
       "destinationPath": "tests/cognivision-relational.test.cjs",
-      "sourceSha256": "5c7ca7be898d6dfd9a122f5a55e460356ac662c020322f3fb40509326e853d71"
+      "sourceSha256": "5c7ca7be898d6dfd9a122f5a55e460356ac662c020322f3fb40509326e853d71",
+      "exactOriginalPath": "docs/archive/website/tests/cognivision-relational.test.cjs"
     },
     {
       "sourcePath": "tests/cognivision.test.cjs",
       "destinationPath": "tests/cognivision.test.cjs",
-      "sourceSha256": "41fdb05b05b5ef2c5a1d20e769aff3213bb772bb1ea676746e6709c0b925a5fa"
+      "sourceSha256": "41fdb05b05b5ef2c5a1d20e769aff3213bb772bb1ea676746e6709c0b925a5fa",
+      "exactOriginalPath": "docs/archive/website/tests/cognivision.test.cjs"
     },
     {
       "sourcePath": "tests/numbervision-controls.test.cjs",
       "destinationPath": "tests/numbervision-controls.test.cjs",
-      "sourceSha256": "9319ba6542ac504bee3dee1b8a2344a12c49c21ad6932f2cdf79006760f1595d"
+      "sourceSha256": "9319ba6542ac504bee3dee1b8a2344a12c49c21ad6932f2cdf79006760f1595d",
+      "exactOriginalPath": "docs/archive/website/tests/numbervision-controls.test.cjs"
     },
     {
       "sourcePath": "tests/numbervision-nback.test.cjs",
       "destinationPath": "tests/numbervision-nback.test.cjs",
-      "sourceSha256": "7cc6ca6127a96439132d7107614cab77173f9239412b1bca79b96b0d7149d29d"
+      "sourceSha256": "7cc6ca6127a96439132d7107614cab77173f9239412b1bca79b96b0d7149d29d",
+      "exactOriginalPath": "docs/archive/website/tests/numbervision-nback.test.cjs"
     },
     {
       "sourcePath": "tests/numbervision-patterns.test.cjs",
@@ -225,7 +238,8 @@
     {
       "sourcePath": "tests/numbervision-relational.test.cjs",
       "destinationPath": "tests/numbervision-relational.test.cjs",
-      "sourceSha256": "64aab804b0f653d0cfabb31da6a5222df93db47b709d55fe041e68bbccc9a6a7"
+      "sourceSha256": "64aab804b0f653d0cfabb31da6a5222df93db47b709d55fe041e68bbccc9a6a7",
+      "exactOriginalPath": "docs/archive/website/tests/numbervision-relational.test.cjs"
     },
     {
       "sourcePath": "tests/numbervision-variety.test.cjs",
@@ -241,6 +255,51 @@
       "sourcePath": "N-tropy/LICENSE",
       "destinationPath": "tests/fixtures/N-TROPY-LICENSE",
       "sourceSha256": "cd35399d8c08df29d823ed8fcfb925e6802f6403ff50733959d4f13291eade89"
+    },
+    {
+      "sourcePath": "numbervision/index.html",
+      "destinationPath": "docs/archive/website/numbervision/index.html",
+      "sourceSha256": "5be4ae212c40a85a59ea658e5e75e3e4e10588077e13d61f7648baad43610498"
+    },
+    {
+      "sourcePath": "numbervision/suite-redirect.js",
+      "destinationPath": "docs/archive/website/numbervision/suite-redirect.js",
+      "sourceSha256": "3e0c30570b4fe390a71a015ad925a516212fd7e7319cb9992447f58d3f0f3ba9"
+    },
+    {
+      "sourcePath": "public/assets/aistudio/Screenshot_20261205-162617_325c8c30.png",
+      "destinationPath": "docs/screenshots/Screenshot_20261205-162617_325c8c30.png",
+      "sourceSha256": "325c8c305241ffdfcfed87b760645d5bb52c827a3069760005fe18c43c2a99e2"
+    },
+    {
+      "sourcePath": "public/assets/aistudio/Screenshot_20261205-234237_989ba6ad.png",
+      "destinationPath": "docs/screenshots/Screenshot_20261205-234237_989ba6ad.png",
+      "sourceSha256": "989ba6adc22f4e318fd6b1689edb9451e8f5bad712a4d4c8fdcb8074ab9ff364"
+    },
+    {
+      "sourcePath": "public/assets/aistudio/Screenshot_20261205-234243_24856daa.png",
+      "destinationPath": "docs/screenshots/Screenshot_20261205-234243_24856daa.png",
+      "sourceSha256": "24856daa300be8527bde321b70ab68c3319e8fe5cafc3359da9df59b1d35cf6b"
+    },
+    {
+      "sourcePath": "public/assets/aistudio/Screenshot_20261206-171700_72ee57c9.png",
+      "destinationPath": "docs/screenshots/Screenshot_20261206-171700_72ee57c9.png",
+      "sourceSha256": "72ee57c975f29a448413bc9e54923d13e7a2486f57663f09818649be66faa95b"
+    },
+    {
+      "sourcePath": "public/assets/aistudio/Screenshot_20261206-171831_7057303c.png",
+      "destinationPath": "docs/screenshots/Screenshot_20261206-171831_7057303c.png",
+      "sourceSha256": "7057303c107436246fddd7ebf5b606ba4c26324a2dbc8077807b8ee6f470d84c"
+    },
+    {
+      "sourcePath": "public/assets/aistudio/Screenshot_20261206-174935_c571a168.png",
+      "destinationPath": "docs/screenshots/Screenshot_20261206-174935_c571a168.png",
+      "sourceSha256": "c571a16890535e2f9ae2b054fc1416be2f5cf9820f1deb76cb98c8e754910046"
+    },
+    {
+      "sourcePath": "public/assets/aistudio/Screenshot_20261206-175722_c042610c.png",
+      "destinationPath": "docs/screenshots/Screenshot_20261206-175722_c042610c.png",
+      "sourceSha256": "c042610c8387293d3834cb535cd683e16c5bf197656307385511c120fa74cffc"
     }
   ],
   "runtimeChanges": [
@@ -250,5 +309,19 @@
   "testChanges": [
     "Flatten ../cognivision/ test references to ../",
     "Use preserved N-tropy scoring reference fixture in NumberVision parity test"
-  ]
+  ],
+  "websiteIntegration": {
+    "sourceCommit": "ec24c6a92f567d7948dc0df317f042b90385d783",
+    "sourcePath": "docs/cognivision-integration.md",
+    "exactOriginalPath": "docs/archive/website/docs/cognivision-integration.md",
+    "sourceSha256": "8ade755d4fdd1467f675d9ee2c0d83152bc802b297f87fd97aa9a65621cecb2f"
+  },
+  "legacyNumberVision": {
+    "branch": "legacy-numbervision",
+    "websitePath": "/numbervision/",
+    "sourceDirectory": "numbervision",
+    "sourceTree": "8fe09f0e47ad3737b4fe238670c10ff15453b081",
+    "files": 14,
+    "pinnedCommit": "e7fc8f23e2cc66a38dbd3b9b285eef3def38bf49"
+  }
 }

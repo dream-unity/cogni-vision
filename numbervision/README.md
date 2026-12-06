@@ -5,8 +5,8 @@ The suite front page at `/cognivision/` offers MazeVision (Stage 1) and
 NumberVision (Stage 2), and each game links back to the stage choices.
 
 The former `/numbervision/` entry redirects to the new stage route, preserving
-its query and fragment. That compatibility entry is retained in the main
-website repository. This directory now contains both the stage page and all
+its query and fragment. The website mounts a fixed commit from this
+repository's `legacy-numbervision` branch there. This directory contains the active stage page and all
 of its NumberVision runtime assets. Existing `poi.numbervision` storage keys are retained,
 so progress and preferences survive the move. The suite is listed on `/games/`.
 Directory-index routing and `noindex, nofollow` metadata are preserved.

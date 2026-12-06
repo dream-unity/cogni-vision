@@ -18,7 +18,8 @@ the same website origin, with their existing saved settings and session keys.
 - Root `.mjs` files and `game.css`: MazeVision's engines, graphics, controls, examples and shared progression rule.
 - `numbervision/`: NumberVision entry page, all engines, styles, controls, examples and design notes.
 - `tests/`: original gameplay regression tests and publication checks.
-- `docs/`: preserved historical design notes and the migration source inventory.
+- `docs/`: historical design notes, the seven [project screenshots](docs/screenshots/) and the migration source inventory.
+- `catalogue-cover.svg` and `catalogue-card.css`: the illustration and styling used by the website’s games directory.
 
 This connection preserves the current games: MazeVision has twelve strategic
 worlds; NumberVision has six arithmetic pattern levels, including its expanded
@@ -61,13 +62,18 @@ the checked release and the website's Pages deployment have both completed.
 
 The domain remains configured on
 [`Philosophy-of-intelligence`](https://github.com/dream-unity/Philosophy-of-intelligence).
-Do not add a `CNAME` here: this repository supplies the `/cognivision/` section.
-The old `/numbervision/` bookmark continues to redirect through the main website.
+This repository supplies the active `/cognivision/` section and the old
+`/numbervision/` address. The website pins the latter to a fixed commit on
+`legacy-numbervision` in this repository. Its index redirects old bookmarks
+to Stage 2 with their query and fragment, and its original assets still answer
+requests from cached pages. Only the active suite follows `web-release`.
 
 ## Source preservation
 
 The suite, both games, illustrations, documentation and tests were copied from
 website commit `71c41ab615ddf775ded9a8aeab1a6502e2d09b6f`.
-[The source inventory](docs/migration-source.json) records original file hashes
-and destination paths. The runtime changes for this connection are limited to
-NumberVision's three page asset paths and its shared progression import.
+The source inventory records the original hashes, current paths and exact
+archival copies for files edited during the move. This includes the original
+tests and the former website integration instructions. The active game uses
+the relocated NumberVision page assets and shared progression import.
+[Source inventory](docs/migration-source.json) · [Archived originals](docs/archive/website/)

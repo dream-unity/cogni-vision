@@ -6,13 +6,20 @@ Source: [Philosophy-of-intelligence at 71c41ab](https://github.com/dream-unity/P
 
 The complete `cognivision/` suite was transferred to the root of this repository.
 The old root `numbervision/` runtime files were consolidated into this repository's
-`numbervision/` alongside its existing stage page. The old redirect page and
-redirect script remain in the website repository for existing bookmarks.
+`numbervision/` alongside its existing stage page. This repository also
+holds the original redirect page, redirect script and compatibility assets.
 
 All game engines, including dormant or earlier versions, have been retained.
 Both MazeVision learning illustrations are included. The original CogniVision
 README is preserved as `mazevision-design-notes.md`, with a historical note.
 NumberVision's README has only relocation wording and paths updated.
+
+The inventory records a SHA-256 digest for each file in the original suite,
+the old NumberVision directory, the game tests, the reference fixtures and the seven project screenshots.
+Use `exactOriginalPath` when present, or `destinationPath` otherwise, to find
+the original bytes. The archive includes the former website integration
+instructions with their own source revision and digest.
+[File inventory](migration-source.json) · [Archived originals](archive/website/)
 
 The four runtime path changes are:
 
@@ -56,8 +63,17 @@ failures were outside these games. They are not changed by this connection.
 
 `main` contains the editable games, tests, documentation and release tooling.
 `web-release` contains the files mounted on the website at `/cognivision/`.
-The website owns the domain, general navigation and legacy entry routes. Its
-`cognivision` submodule points at this repository's verified release commit.
+The website owns the domain and navigation. Its `cognivision` submodule
+follows this repository's verified release commits.
+
+The website mounts a second submodule at `/numbervision/`, pinned to a fixed
+commit on this repository's `legacy-numbervision` branch. That commit's
+root tree is `8fe09f0e47ad3737b4fe238670c10ff15453b081`, an exact copy of
+all 14 files in the website's former `numbervision/` directory. Its index
+and redirect script forward bookmarks to `/cognivision/numbervision/` and
+preserve query parameters and fragments. The other original filenames keep
+older cached pages working. The site updater advances only the active
+`cognivision` mount for this suite.
 
 The `release.json` in a published release identifies the source revision and
 the SHA-256 digests of its runtime files so deployed content can be checked

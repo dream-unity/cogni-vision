@@ -1,0 +1,12 @@
+article.cognivision-card a{border-color:#6c8968;border-radius:16px;background:linear-gradient(135deg,#24382c,#162222 75%)}
+article.cognivision-card a:hover,article.cognivision-card a:focus-visible{outline-color:#d7ec9c;border-color:#d7ec9c}
+article.cognivision-card .art{display:block;object-fit:contain;image-rendering:auto;min-height:320px;background:#101919}
+article.cognivision-card h2{font-size:clamp(36px,5.2vw,54px);font-weight:650;letter-spacing:-.055em}
+article.cognivision-card h2 span{font-weight:350}
+.cognivision-kicker{max-width:none;margin:0 0 12px;color:#85cdb1;font-size:14px;line-height:1.5;letter-spacing:.06em}
+.cognivision-desc{margin:14px 0;color:#c0cdc1;font-size:16px}
+.cognivision-stages{display:grid;gap:6px;margin:16px 0 20px;padding:0;list-style:none;color:#edf0e6;font-size:16px}
+.cognivision-stages span{display:inline-block;min-width:66px;color:#a6c8ad;font-size:14px}
+.cognivision-stages li:last-child{color:#d7ec9c}
+article.cognivision-card .play{margin-top:0;background:#d7ec9c}
+@media(max-width:580px){article.cognivision-card .art{min-height:200px;max-height:220px}}
