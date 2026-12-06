@@ -16,7 +16,7 @@
 
 import {
   getWorld, projectManifoldPoint, drawWorldBackdrop, buildMechanicElevationField,
-} from './maze-worlds.mjs?v=cv6';
+} from './maze-worlds.mjs?v=cv7';
 
 const TAU = Math.PI * 2;
 const PARTICLE_POOL_SIZE = 360;

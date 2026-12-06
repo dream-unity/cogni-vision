@@ -10,15 +10,15 @@
 import {
   sanitizeSettings, createSession, recordResponse, finishTrial,
   createClock, clockStep, pauseClock, resumeClock,
-} from './nback.mjs?v=cv6';
-import { renderWorkedExamples } from './examples.mjs?v=cv6';
+} from './nback.mjs?v=cv7';
+import { renderWorkedExamples } from './examples.mjs?v=cv7';
 import {
   MIN_LEVEL, MAX_LEVEL, DIRS, getLevelRule,
   createInitialPlayState, applyPlayStep, isGoalState,
-} from './relational.mjs?v=cv6';
+} from './relational.mjs?v=cv7';
 import { getSessionProgression } from './progression.mjs?v=auto-n1';
-import { MazeStage } from './maze-stage.mjs?v=cv6';
-import { MazeSound, MANIFOLDS, getWorld } from './maze-worlds.mjs?v=cv6';
+import { MazeStage } from './maze-stage.mjs?v=cv7';
+import { MazeSound, MANIFOLDS, getWorld } from './maze-worlds.mjs?v=cv7';
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'poi.cognivision.session.v5';
