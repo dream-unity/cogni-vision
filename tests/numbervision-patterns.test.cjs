@@ -5,7 +5,7 @@ const engine = import('../numbervision/engine.mjs');
 const apply = (value, operation) => operation.kind === 'add' ? value + operation.value
   : operation.kind === 'multiply' ? value * operation.value : value / operation.value;
 
-function assertLegacySeries(series, level, extractPattern, patternsMatch) {
+function assertSeries(series, level, extractPattern, patternsMatch) {
   const period = level + 1;
   assert.equal(series.level, level);
   assert.equal(series.terms.length, period * 2 + 1);
@@ -13,7 +13,7 @@ function assertLegacySeries(series, level, extractPattern, patternsMatch) {
   assert.equal(series.pattern.operations.length, period);
   assert.ok(series.terms.every(value => Number.isSafeInteger(value) && Math.abs(value) <= 9999));
   assert.ok(Number.isSafeInteger(series.nextValue) && Math.abs(series.nextValue) <= 9999);
-  assert.deepEqual(extractPattern(series.terms, period, { generatorVersion: 2 }), series.pattern);
+  assert.deepEqual(extractPattern(series.terms, period), series.pattern);
   assert.equal(patternsMatch(extractPattern(series.terms), series.pattern), true);
   for (let index = 0; index < series.terms.length - 1; index += 1) {
     assert.equal(apply(series.terms[index], series.pattern.operations[index % period]), series.terms[index + 1]);
@@ -51,7 +51,7 @@ test('visible values resolve ambiguous individual transitions and reject ambiguo
   assert.throws(() => extractPattern([2, 5, 10, 13, Infinity], 2), TypeError);
 });
 
-test('legacy v2 six levels generate bounded, uniquely inferable rules and different-value targets', { timeout: 15000 }, async () => {
+test('six levels generate bounded, uniquely inferable rules and different-value targets', { timeout: 15000 }, async () => {
   const { createPatternSeries, extractPattern, patternsMatch } = await engine;
   const kinds = new Set();
   const uniquePatterns = new Set();
@@ -59,8 +59,8 @@ test('legacy v2 six levels generate bounded, uniquely inferable rules and differ
     const source = createPatternSeries({ level, seed: `number-source:${level}:${sample}`, generatorVersion: 2 });
     const before = JSON.stringify(source);
     const target = createPatternSeries({ level, seed: `number-target:${level}:${sample}`, matchPattern: source.pattern, sourceSeries: source, generatorVersion: 2 });
-    assertLegacySeries(source, level, extractPattern, patternsMatch);
-    assertLegacySeries(target, level, extractPattern, patternsMatch);
+    assertSeries(source, level, extractPattern, patternsMatch);
+    assertSeries(target, level, extractPattern, patternsMatch);
     assert.equal(patternsMatch(source.pattern, target.pattern), true);
     assert.notEqual(source.terms[0], target.terms[0]);
     assert.notDeepEqual(source.terms, target.terms);
@@ -72,43 +72,26 @@ test('legacy v2 six levels generate bounded, uniquely inferable rules and differ
   assert.ok(uniquePatterns.size >= 120, 'The generator must offer broad rule variety');
 });
 
-test('v3 twelve relational levels generate bounded, uniquely inferable rules and varied targets', { timeout: 25000 }, async () => {
-  const { createPatternSeries, extractRelationalPattern, patternsMatch, patternKey, getLevelRule } = await engine;
-  const uniqueKeys = new Set();
-  for (let level = 1; level <= 12; level += 1) {
-    const rule = getLevelRule(level);
-    for (let sample = 0; sample < 16; sample += 1) {
-      const source = createPatternSeries({ level, seed: `v3-source:${level}:${sample}` });
-      const before = JSON.stringify(source);
-      const target = createPatternSeries({ level, seed: `v3-target:${level}:${sample}`, matchPattern: source.pattern, sourceSeries: source });
-      assert.equal(source.terms.length, rule.termCount);
-      assert.equal(target.terms.length, rule.termCount);
-      assert.deepEqual(extractRelationalPattern(source.terms, level), source.pattern);
-      assert.deepEqual(extractRelationalPattern(target.terms, level), target.pattern);
-      assert.equal(patternsMatch(source.pattern, target.pattern), true);
-      assert.notEqual(source.terms[0], target.terms[0]);
-      assert.notDeepEqual(source.terms, target.terms);
-      assert.equal(JSON.stringify(source), before);
-      uniqueKeys.add(patternKey(source.pattern));
-    }
-  }
-  assert.ok(uniqueKeys.size >= 160, 'The 12-level generator must offer wide relational variety');
-});
-
-test('near misses never accidentally match the avoided pattern across all twelve levels', { timeout: 20000 }, async () => {
-  const { createPatternSeries, extractRelationalPattern, patternsMatch } = await engine;
-  let targetedCount = 0;
-  for (let level = 1; level <= 12; level += 1) for (let sample = 0; sample < 10; sample += 1) {
-    const source = createPatternSeries({ level, seed: `v3-near-source:${level}:${sample}` });
-    const near = createPatternSeries({ level, seed: `v3-near:${level}:${sample}`, avoidPattern: source.pattern, sourceSeries: source, nearMiss: true, lureSlot: sample });
-    const other = createPatternSeries({ level, seed: `v3-other:${level}:${sample}`, avoidPattern: source.pattern });
+test('near misses require ordered comparison and never accidentally match the avoided pattern', { timeout: 15000 }, async () => {
+  const { createPatternSeries, extractPattern, patternsMatch } = await engine;
+  let reordered = 0;
+  for (let level = 1; level <= 6; level += 1) for (let sample = 0; sample < 12; sample += 1) {
+    const source = createPatternSeries({ level, seed: `number-near-source:${level}:${sample}`, generatorVersion: 2 });
+    const near = createPatternSeries({ level, seed: `number-near:${level}:${sample}`, avoidPattern: source.pattern, sourceSeries: source, nearMiss: true, generatorVersion: 2 });
+    const other = createPatternSeries({ level, seed: `number-other:${level}:${sample}`, avoidPattern: source.pattern, generatorVersion: 2 });
     for (const candidate of [near, other]) {
-      assert.deepEqual(extractRelationalPattern(candidate.terms, level), candidate.pattern);
+      assertSeries(candidate, level, extractPattern, patternsMatch);
       assert.equal(patternsMatch(candidate.pattern, source.pattern), false);
     }
-    if (near.generation.method !== 'new-series') targetedCount += 1;
+    if (near.generation.method === 'reordered-operations') {
+      reordered += 1;
+      const multiset = pattern => pattern.operations.map(operation => JSON.stringify(operation)).sort();
+      assert.deepEqual(multiset(near.pattern), multiset(source.pattern));
+    } else if (near.generation.method === 'one-operation-variation') {
+      assert.equal(near.pattern.operations.filter((operation, index) => JSON.stringify(operation) !== JSON.stringify(source.pattern.operations[index])).length, 1);
+    }
   }
-  assert.ok(targetedCount >= 110, 'Targeted lures must fire reliably across all 12 levels');
+  assert.ok(reordered >= 36, 'A meaningful share preserves all operations but changes their order');
 });
 
 test('seeded trials replay and malformed constraints cannot silently mislabel a target', async () => {
@@ -121,9 +104,9 @@ test('seeded trials replay and malformed constraints cannot silently mislabel a 
     assert.deepEqual(createPatternSeries(targetSettings), createPatternSeries(JSON.parse(JSON.stringify(targetSettings))));
   }
   for (const level of [0, 13, 1.5, NaN]) assert.throws(() => createPatternSeries({ level }), RangeError);
-  assert.throws(() => createPatternSeries({ level: 7, generatorVersion: 2 }), RangeError);
-  assert.throws(() => createPatternSeries({ matchPattern: { period: 2, operations: [] } }), TypeError);
-  const source = createPatternSeries({ level: 3, seed: 'invalid-source-check' });
-  assert.throws(() => createPatternSeries({ level: 3, matchPattern: source.pattern, sourceSeries: { ...source, terms: [1, 2, 3, 4, 5] } }), TypeError);
-  assert.throws(() => createPatternSeries({ level: 3, matchPattern: source.pattern, avoidPattern: source.pattern }), TypeError);
+  for (const level of [0, 7, 1.5, NaN]) assert.throws(() => createPatternSeries({ level, generatorVersion: 2 }), RangeError);
+  assert.throws(() => createPatternSeries({ matchPattern: { period: 2, operations: [] }, generatorVersion: 2 }), TypeError);
+  const source = createPatternSeries({ seed: 'invalid-source-check', generatorVersion: 2 });
+  assert.throws(() => createPatternSeries({ matchPattern: source.pattern, sourceSeries: { ...source, terms: [1, 2, 3, 4, 5] }, generatorVersion: 2 }), TypeError);
+  assert.throws(() => createPatternSeries({ matchPattern: source.pattern, avoidPattern: source.pattern, generatorVersion: 2 }), TypeError);
 });

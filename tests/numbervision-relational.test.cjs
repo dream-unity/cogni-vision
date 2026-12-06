@@ -8,16 +8,18 @@ const nbackPromise = import('../numbervision/nback.mjs');
 const examplesPromise = import('../numbervision/examples.mjs');
 const apexPromise = import('../numbervision/relational-apex.mjs');
 
-test('EVERY SINGLE LEVEL (1–12) has at least 1,000 mathematically distinct, verifiable playable patterns', { timeout: 45000 }, async () => {
+test('EVERY SINGLE LEVEL (1–12) has at least 2,200 mathematically distinct, verifiable playable patterns (+1,000 extra over v4)', { timeout: 90000 }, async () => {
   const {
     MAX_LEVEL, getLevelCatalogueCount, getLevelCatalogueSample, createPatternSeries,
     extractRelationalPattern, patternsMatch, patternKey,
   } = await enginePromise;
   assert.equal(MAX_LEVEL, 12);
 
+  const v5MinByLevel = [0, 3500, 2300, 3100, 50000, 700000, 2500, 2400, 2500, 2300, 2800, 3000, 2200];
   for (let level = 1; level <= 12; level += 1) {
     const declaredCount = getLevelCatalogueCount(level);
-    assert.ok(declaredCount >= 1000, `Level ${level} declared count (${declaredCount}) must be >= 1,000`);
+    assert.ok(declaredCount >= v5MinByLevel[level],
+      `Level ${level} declared count (${declaredCount}) must be >= ${v5MinByLevel[level]} (+1,000 extra over v4)`);
 
     const samplePool = getLevelCatalogueSample(level);
     if (samplePool) {
@@ -36,8 +38,8 @@ test('EVERY SINGLE LEVEL (1–12) has at least 1,000 mathematically distinct, ve
         }
       }
       const estimatedVerified = verified * stride;
-      assert.ok(estimatedVerified >= 1000,
-        `Level ${level} must have >= 1,000 verified instantiable patterns (got ~${estimatedVerified})`);
+      assert.ok(estimatedVerified >= 2000,
+        `Level ${level} must have >= 2,000 verified instantiable patterns (got ~${estimatedVerified})`);
     } else {
       // Levels 4 & 5 have > 39,000 and > 610,000 primitive cycles; prove broad distinct generation directly
       const drawn = new Set();
@@ -51,7 +53,7 @@ test('EVERY SINGLE LEVEL (1–12) has at least 1,000 mathematically distinct, ve
   }
 });
 
-test('Level 1 (age 5+ floor) produces strictly tiny positive integers (1–12), steps 0–3, and high-contrast non-matches', async () => {
+test('Level 1 (age 5+ floor) produces strictly tiny positive integers (1–12), finger-countable steps (-4..+4), and high-contrast non-matches', async () => {
   const { createPatternSeries, extractRelationalPattern, patternsMatch } = await enginePromise;
   const shapes = new Set();
   for (let i = 0; i < 60; i += 1) {
@@ -61,7 +63,7 @@ test('Level 1 (age 5+ floor) produces strictly tiny positive integers (1–12), 
       `Level 1 terms must stay in 1..12: ${s.terms}`);
     for (let k = 0; k < 4; k += 1) {
       const diff = s.terms[k + 1] - s.terms[k];
-      assert.ok(diff >= -3 && diff <= 3, `Level 1 steps must stay finger-countable (-3..+3), got ${diff}`);
+      assert.ok(diff >= -4 && diff <= 4, `Level 1 steps must stay finger-countable (-4..+4), got ${diff}`);
     }
     const m = createPatternSeries({ level: 1, seed: `l1-kid-m:${i}`, matchPattern: s.pattern, sourceSeries: s });
     assert.equal(patternsMatch(extractRelationalPattern(m.terms, 1), s.pattern), true);
@@ -135,10 +137,10 @@ test('Level 10 (RC-4 coupled streams) rejects independent dual streams and disti
   assert.equal(extractRelationalPattern([1, 2, 4, 4, 7, 8, 10, 16], 10), null);
 });
 
-test('Level 11 (higher-order dual dynamics) spans all 3 subtypes and varies opening gaps on matches', async () => {
+test('Level 11 (higher-order dual dynamics) spans all 4 subtypes and varies opening gaps on matches', async () => {
   const { createPatternSeries, extractRelationalPattern, patternsMatch } = await enginePromise;
   const subtypes = new Set();
-  for (let i = 0; i < 36; i += 1) {
+  for (let i = 0; i < 64; i += 1) {
     const s = createPatternSeries({ level: 11, seed: `l11-dyn:${i}` });
     assert.equal(s.terms.length, 10);
     subtypes.add(s.pattern.subtype);
@@ -146,7 +148,7 @@ test('Level 11 (higher-order dual dynamics) spans all 3 subtypes and varies open
     assert.equal(patternsMatch(extractRelationalPattern(m.terms, 11), s.pattern), true);
     assert.notEqual(s.terms[0], m.terms[0]);
   }
-  assert.deepEqual([...subtypes].sort(), ['a-drift-b-op', 'a-op-b-drift', 'dual-drift']);
+  assert.deepEqual([...subtypes].sort(), ['a-drift-b-op', 'a-gates-b', 'a-op-b-drift', 'dual-drift']);
 });
 
 test('Level 12 (pure structural isomorphism) spans all 5 architectural families and varies BOTH starts AND constants on matches', async () => {
@@ -180,6 +182,9 @@ test('Zero mention of IQ anywhere in user-facing NumberVision or CogniVision fil
     '../numbervision/relational-high.mjs',
     '../numbervision/relational-apex.mjs',
     '../numbervision/relational.mjs',
+    '../numbervision/stage.mjs',
+    '../numbervision/audio.mjs',
+    '../numbervision/game.css',
     '../numbervision/README.md',
   ];
   for (const rel of files) {
@@ -229,10 +234,12 @@ test('Adversarial shortcut-bot immunity across all 12 levels (no shortcut bot ca
     if (p.level === 7) return `l7u:${[p.w1, p.w2].sort((a, b) => a - b).join(',')}:${p.offset}`;
     if (p.level === 8) return `l8u:${[p.streamA, p.streamB].map(o => `${o.kind}:${o.value}`).sort().join('|')}`;
     if (p.level === 9) return p.gate === 'sign' ? `l9u:${[Math.abs(p.nonNegStep), Math.abs(p.negStep)].sort((a, b) => a - b).join(',')}`
+      : p.gate === 'mod3' ? `l9u:m3:${p.divStep}`
       : `l9u:p:${p.evenShift}`;
     if (p.level === 10) return p.topology === 'mutual' ? `l10u:m:${p.offsetA},${p.offsetB}`
       : `l10u:u:${p.offset}:${p.driverOp.kind}:${p.driverOp.value}`;
     if (p.level === 11) {
+      if (p.subtype === 'a-gates-b') return `l11u:gate:${p.opA.kind}:${p.opA.value}:${[p.evenB, p.oddB].sort((x, y) => x - y).join(',')}`;
       const a = p.dA !== undefined ? `d:${Math.abs(p.dA)}` : `o:${p.opA.kind}:${p.opA.value}`;
       const b = p.dB !== undefined ? `d:${Math.abs(p.dB)}` : `o:${p.opB.kind}:${p.opB.value}`;
       return `l11u:${[a, b].sort().join('|')}`;
