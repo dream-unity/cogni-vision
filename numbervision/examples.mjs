@@ -1,239 +1,213 @@
 /**
- * Interactive 12-Level Worked Comparisons for NumberVision (36 live-verified examples).
+ * NumberVision v5 — Live-Verified 12-Level Animated X-Ray Worked Examples.
  *
- * Every comparison is generated dynamically through the real relational engine
- * and verified live via zero-trust extraction (extractRelationalPattern + patternsMatch)
- * so documentation can never drift from the actual gameplay rules.
+ * Generates and zero-trust verifies 3 comparisons per level across all 12 levels
+ * (36 verified comparisons total: 1 true match + 2 surgical non-matches/lures)
+ * using the exact production engine and relational matcher.
  */
 
 import {
-  MAX_LEVEL,
-  getLevelRule,
-  getLevelCatalogueCount,
-  extractRelationalPattern,
-  patternsMatch,
-  describePattern,
-  inspectSeries,
-  createPatternSeries,
-} from './engine.mjs?v=nv6';
+  MIN_LEVEL, MAX_LEVEL, getLevelRule, createPatternSeries,
+  extractRelationalPattern, patternsMatch, describeRelationalPattern,
+  inspectRelationalSeries,
+} from './engine.mjs?v=nv5';
+import { buildXRayDiagram } from './stage.mjs?v=nv5';
 
-const fmt = n => String(n).replace('-', '−');
+const exampleCache = new Map();
 
-const LURE_NOTES = Object.freeze({
-  'contrasting-shape': 'Moves in a clearly different step shape — easy to separate by watching the tower heights.',
-  'same-direction-step': 'Moves in the same direction, but the exact jump size changed.',
-  'opposite-direction': 'Uses the same jump size in the opposite direction.',
-  'order-swap': 'Uses the exact same steps, but swaps their order.',
-  'reordered-operations': 'Uses the same operations in a different order.',
-  'cyclic-shift': 'Shifts the same operations to a different starting phase.',
-  'same-kind-slot-0': 'Keeps the later operations identical, but shifts the first step.',
-  'same-kind-slot-1': 'Keeps the first step identical, but shifts the second step.',
-  'same-kind-slot-2': 'Matches the first two steps, but alters the third operation.',
-  'same-kind-slot-3': 'Matches the first three steps, but alters the fourth operation.',
-  'one-operation-variation': 'Shares one operation while changing the other.',
-  'sign-flip': 'Flips the direction (+ vs −) of one step.',
-  'polarity-flip': 'Flips the sign or feedback polarity while preserving magnitudes.',
-  'second-order-shift': 'Also changes steps steadily, but with a different 2nd-order drift.',
-  'second-order-family-mimic': 'Steps still change, but under a different 2nd-order meta-rule.',
-  'second-order-scale-mimic': 'Steps scale multiplicatively instead of drifting additively.',
-  'second-order-scale-shift': 'Steps scale by a different ratio.',
-  'offset-shift': 'Uses the exact same weights, but shifts the constant offset.',
-  'weight-swap': 'Swaps which weight multiplies the previous term vs the prior term.',
-  'weight-change': 'Keeps one weight and the offset, but changes the other weight.',
-  'stream-swap': 'Swaps Stream A (odd positions) with Stream B (even positions).',
-  'same-kind-stream-a': 'Keeps Stream B identical, but shifts Stream A.',
-  'same-kind-stream-b': 'Keeps Stream A identical, but shifts Stream B.',
-  'stream-b-variation': 'Keeps Stream A identical, but changes Stream B’s rule.',
-  'branch-a-shift': 'Keeps one conditional branch identical, but shifts the other.',
-  'branch-b-shift': 'Keeps one conditional branch identical, but shifts the other.',
-  'magnitude-swap': 'Swaps the sizes of the positive and negative conditional jumps.',
-  'gate-switch': 'Uses a different conditional gate (parity vs sign or affine vs additive).',
-  'direction-flip': 'Reverses the causal arrow between Stream A and Stream B.',
-  'driver-shift': 'Keeps the coupling law identical, but shifts the driver stream.',
-  'topology-shift': 'Changes unilateral coupling to mutual feedback (or vice versa).',
-  'structural-mimic': 'Shares surface rhythm, but belongs to a different qualitative structural class.',
-  'wrong-distance-rule': 'Repeats a recent rule from the wrong memory distance (not n series back).',
-  'fresh-pattern': 'Follows a completely different rule.',
-});
-
-export function explainLureMethod(method) {
-  return LURE_NOTES[method] || 'Follows a different relational rule.';
+function formatTerms(terms) {
+  return terms.map(v => (v < 0 ? `−${Math.abs(v)}` : String(v)));
 }
 
-const examplesCache = new Map();
+function buildComparisonExplanation(level, kind, earlier, current, expectedMatch) {
+  const ruleInfo = getLevelRule(level);
+  if (expectedMatch) {
+    if (level === 1) {
+      return `The towers start at a different height (${earlier.terms[0]} vs ${current.terms[0]}), yet every single hop up, down, or flat matches in exact order. Press Pattern!`;
+    }
+    if (level === 6) {
+      return `Both the starting number and opening gap changed, yet the 2nd-order law governing how the gaps change is identical. Press Pattern.`;
+    }
+    if (level === 9) {
+      return `Starting at a different value triggers the IF/ELSE branches in a different sequence, yet the underlying state-gated law is identical. Press Pattern.`;
+    }
+    if (level === 12) {
+      return `Both the starting numbers AND every underlying numerical constant changed — yet the pure qualitative structural architecture is isomorphic. Press Pattern.`;
+    }
+    return `Starting values changed, yet the complete relational law matches in exact order (${ruleInfo.shortName}). Press Pattern.`;
+  }
+  if (level === 1) {
+    return `Look at the stepping-stone outline: these two series make clearly different step shapes. Leave Pattern untouched.`;
+  }
+  const method = current.generation?.method || 'near-miss';
+  if (method.includes('swap') || method.includes('shift')) {
+    return `Watch the order closely (${method.replace(/-/g, ' ')}): reusing familiar ingredients in the wrong order or channel breaks the match. Leave Pattern untouched.`;
+  }
+  if (method.includes('polarity') || method.includes('direction')) {
+    return `A flipped sign or reversed causal arrow (${method.replace(/-/g, ' ')}) creates a distinct law even when surface numbers look close. Leave Pattern untouched.`;
+  }
+  return `One structural part of the law differs (${method.replace(/-/g, ' ')}). Every part of the rule must agree, so leave Pattern untouched.`;
+}
 
+/**
+ * Returns 3 live-verified worked comparisons (1 match, 2 non-matches) for any
+ * level from 1 to 12. Every comparison is checked through extractRelationalPattern
+ * and patternsMatch so UI explanations can never drift from engine truth.
+ */
 export function getWorkedExamplesForLevel(level) {
-  const lv = Math.max(1, Math.min(MAX_LEVEL, Number(level) || 1));
-  if (examplesCache.has(lv)) return examplesCache.get(lv);
+  const lv = Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, Number(level) || 1));
+  if (exampleCache.has(lv)) return exampleCache.get(lv);
 
-  const base = createPatternSeries({ level: lv, seed: `nv4-example-base:L${lv}`, generatorVersion: 3 });
-  const match = createPatternSeries({
-    level: lv, seed: `nv4-example-match:L${lv}`, matchPattern: base.pattern, sourceSeries: base, generatorVersion: 3,
-  });
-  const lure = createPatternSeries({
-    level: lv, seed: `nv4-example-lure:L${lv}`, avoidPattern: base.pattern, sourceSeries: base,
-    nearMiss: true, lureSlot: 0, generatorVersion: 3,
-  });
-  const distinct = createPatternSeries({
-    level: lv, seed: `nv4-example-distinct:L${lv}`, avoidPattern: base.pattern, sourceSeries: base,
-    nearMiss: false, excludedPatternKeys: [lure.pattern].map(() => ''), generatorVersion: 3,
+  const seedBase = `nv5-worked-example:L${lv}`;
+  const earlierMatch = createPatternSeries({ level: lv, seed: `${seedBase}:m0` });
+  const currentMatch = createPatternSeries({
+    level: lv, seed: `${seedBase}:m1`,
+    matchPattern: earlierMatch.pattern, sourceSeries: earlierMatch,
   });
 
-  const baseExt = extractRelationalPattern(base.terms, lv);
-  const matchExt = extractRelationalPattern(match.terms, lv);
-  const lureExt = extractRelationalPattern(lure.terms, lv);
-  const distinctExt = extractRelationalPattern(distinct.terms, lv);
-
-  if (!patternsMatch(baseExt, matchExt)) throw new Error(`Level ${lv} example match verification failed.`);
-  if (patternsMatch(baseExt, lureExt)) throw new Error(`Level ${lv} example lure accidentally matched.`);
-  if (patternsMatch(baseExt, distinctExt)) throw new Error(`Level ${lv} example distinct series accidentally matched.`);
-
-  const pair = (kind, title, expectedMatch, current, note) => ({
-    level: lv,
-    kind,
-    title,
-    expectedMatch,
-    earlier: { terms: base.terms, rule: describePattern(baseExt), inspection: inspectSeries(base.terms, lv) },
-    current: {
-      terms: current.terms,
-      rule: describePattern(extractRelationalPattern(current.terms, lv)),
-      inspection: inspectSeries(current.terms, lv),
-      method: current.generation?.method || 'fresh-pattern',
-    },
-    note,
+  const earlierLure1 = createPatternSeries({ level: lv, seed: `${seedBase}:l1a` });
+  const currentLure1 = createPatternSeries({
+    level: lv, seed: `${seedBase}:l1b`,
+    avoidPattern: earlierLure1.pattern, sourceSeries: earlierLure1,
+    nearMiss: true, lureSlot: 0,
   });
 
-  const matchNote = lv === 12
-    ? 'Both the starting numbers AND the underlying constants changed, yet the qualitative causal architecture is identical.'
-    : lv === 11
-      ? 'Both starting numbers and opening gaps changed, yet the interleaved streams follow the exact same drifts and ops.'
-      : lv === 6
-        ? 'Both the starting number and the opening gap changed, yet the 2nd-order meta-rule governing the steps is identical.'
-        : lv === 9
-          ? 'The two branches fire in a different sequence, yet both series obey the exact same value-gated IF/ELSE law.'
-          : 'The starting numbers shifted completely, yet the exact relational rule agrees from start to finish.';
+  const earlierLure2 = createPatternSeries({ level: lv, seed: `${seedBase}:l2a` });
+  const currentLure2 = createPatternSeries({
+    level: lv, seed: `${seedBase}:l2b`,
+    avoidPattern: earlierLure2.pattern, sourceSeries: earlierLure2,
+    nearMiss: true, lureSlot: 1,
+  });
 
-  const items = Object.freeze([
-    pair('match', 'Match — press Pattern once', true, match, matchNote),
-    pair('lure', lv === 1 ? 'Different shape — leave untouched' : 'Close lure — leave untouched', false, lure,
-      explainLureMethod(lure.generation?.method)),
-    pair('distinct', 'Distinct non-match — leave untouched', false, distinct,
-      'A different relational pattern altogether. Leave the Pattern control untouched.'),
-  ]);
+  const items = [
+    { kind: 'match', title: 'True match · Press Pattern', earlier: earlierMatch, current: currentMatch, expectedMatch: true },
+    { kind: 'lure-order', title: 'Structural lure · Do not press', earlier: earlierLure1, current: currentLure1, expectedMatch: false },
+    { kind: 'lure-shift', title: 'Contrast non-match · Do not press', earlier: earlierLure2, current: currentLure2, expectedMatch: false },
+  ].map(item => {
+    const p1 = extractRelationalPattern(item.earlier.terms, lv);
+    const p2 = extractRelationalPattern(item.current.terms, lv);
+    const verified = patternsMatch(p1, p2);
+    if (verified !== item.expectedMatch) {
+      throw new Error(`Worked example verification mismatch on Level ${lv} (${item.kind}).`);
+    }
+    return {
+      level: lv,
+      kind: item.kind,
+      title: item.title,
+      expectedMatch: item.expectedMatch,
+      earlier: {
+        terms: item.earlier.terms,
+        pattern: p1,
+        label: describeRelationalPattern(p1),
+        inspection: inspectRelationalSeries(item.earlier.terms, lv),
+      },
+      current: {
+        terms: item.current.terms,
+        pattern: p2,
+        label: describeRelationalPattern(p2),
+        inspection: inspectRelationalSeries(item.current.terms, lv),
+      },
+      explanation: buildComparisonExplanation(lv, item.kind, item.earlier, item.current, item.expectedMatch),
+    };
+  });
 
-  examplesCache.set(lv, items);
+  exampleCache.set(lv, items);
   return items;
 }
 
-function renderMiniSeriesRow(terms, level) {
-  const row = document.createElement('ol');
-  row.className = 'example-terms';
-  const dualHighlight = level === 8 || level === 10 || level === 11;
-  for (let i = 0; i < terms.length; i += 1) {
-    const li = document.createElement('li');
-    if (dualHighlight) li.dataset.stream = i % 2 === 0 ? 'a' : 'b';
-    const num = document.createElement('span');
-    num.textContent = fmt(terms[i]);
-    li.append(num);
-    if (level === 1 && terms[i] >= 1 && terms[i] <= 12) {
-      const dots = document.createElement('span');
-      dots.className = 'example-mini-tower';
-      dots.setAttribute('aria-hidden', 'true');
-      const count = terms[i];
-      for (let d = 0; d < count; d += 1) {
-        const block = document.createElement('i');
-        dots.append(block);
-      }
-      li.append(dots);
-    }
-    row.append(li);
-  }
-  return row;
+function buildSeriesMiniBlock(heading, seriesObj, level) {
+  const wrap = document.createElement('div');
+  wrap.className = 'xray-series-block';
+
+  const cap = document.createElement('div');
+  cap.className = 'xray-series-cap';
+  const lbl = document.createElement('span');
+  lbl.textContent = heading;
+  const ruleText = document.createElement('strong');
+  ruleText.textContent = seriesObj.label;
+  cap.append(lbl, ruleText);
+
+  const diagram = buildXRayDiagram(seriesObj.terms, level, seriesObj.pattern);
+
+  const nums = document.createElement('p');
+  nums.className = 'xray-raw-terms';
+  nums.textContent = formatTerms(seriesObj.terms).join(' · ');
+
+  wrap.append(cap, diagram, nums);
+  return wrap;
 }
 
-export function renderWorkedExamples(container, { initialLevel = 1 } = {}) {
+/**
+ * Renders the interactive 12-level X-ray worked examples gallery inside `container`.
+ */
+export function renderWorkedExamples(container, activeLevel = 1) {
   if (!container) return;
-  let activeLevel = Math.max(1, Math.min(MAX_LEVEL, Number(initialLevel) || 1));
-  let showBreakdown = true;
+  let currentLevel = Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, Number(activeLevel) || 1));
 
-  const paint = () => {
-    const rule = getLevelRule(activeLevel);
-    const count = getLevelCatalogueCount(activeLevel);
-    const items = getWorkedExamplesForLevel(activeLevel);
+  const drawLevel = (lv) => {
+    currentLevel = lv;
+    container.replaceChildren();
 
-    const picker = document.createElement('div');
-    picker.className = 'example-level-picker';
-    picker.setAttribute('role', 'tablist');
-    picker.setAttribute('aria-label', 'Choose level examples');
-    for (let lv = 1; lv <= MAX_LEVEL; lv += 1) {
+    // Level selector strip (Levels 1–12)
+    const nav = document.createElement('div');
+    nav.className = 'example-level-tabs';
+    nav.setAttribute('role', 'tablist');
+    nav.setAttribute('aria-label', 'Choose level to inspect');
+    for (let i = MIN_LEVEL; i <= MAX_LEVEL; i += 1) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.role = 'tab';
-      btn.className = 'example-level-tab';
-      btn.textContent = `L${lv}`;
-      btn.setAttribute('aria-selected', String(lv === activeLevel));
-      btn.title = `Level ${lv}: ${getLevelRule(lv).name}`;
-      btn.addEventListener('click', () => { activeLevel = lv; paint(); });
-      picker.append(btn);
+      btn.className = `example-level-tab${i === currentLevel ? ' is-active' : ''}`;
+      btn.setAttribute('aria-selected', String(i === currentLevel));
+      btn.textContent = `L${i}`;
+      btn.title = `Level ${i}: ${getLevelRule(i).name}`;
+      btn.addEventListener('click', () => drawLevel(i));
+      nav.append(btn);
     }
 
-    const header = document.createElement('div');
-    header.className = 'example-level-summary';
-    const heading = document.createElement('div');
-    const tier = document.createElement('span');
-    tier.className = 'eyebrow';
-    tier.textContent = `Level ${rule.level} · ${rule.tier} · ${count.toLocaleString()}+ distinct patterns`;
-    const title = document.createElement('h4');
-    title.textContent = rule.name;
-    const desc = document.createElement('p');
-    desc.textContent = `${rule.summary} ${rule.invariance}`;
-    heading.append(tier, title, desc);
+    const rule = getLevelRule(currentLevel);
+    const meta = document.createElement('div');
+    meta.className = 'example-level-meta';
+    const metaTitle = document.createElement('h4');
+    metaTitle.textContent = `Level ${currentLevel} · ${rule.name}`;
+    const metaCopy = document.createElement('p');
+    metaCopy.textContent = `${rule.summary} ${rule.invariance}`;
+    meta.append(metaTitle, metaCopy);
 
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'quiet example-toggle';
-    toggle.textContent = showBreakdown ? 'Hide rule breakdown' : 'Reveal rule breakdown';
-    toggle.addEventListener('click', () => { showBreakdown = !showBreakdown; paint(); });
-    header.append(heading, toggle);
+    const grid = document.createElement('div');
+    grid.className = 'example-cards-grid';
 
-    const cards = document.createElement('div');
-    cards.className = 'example-cards';
-    for (const item of items) {
+    const examples = getWorkedExamplesForLevel(currentLevel);
+    for (const ex of examples) {
       const card = document.createElement('article');
-      card.className = `example-card example-${item.kind}`;
+      card.className = `worked-series ${ex.expectedMatch ? 'is-match' : 'is-nonmatch'}`;
 
-      const badge = document.createElement('p');
-      badge.className = 'example-verdict';
-      badge.textContent = item.title;
+      const header = document.createElement('div');
+      header.className = 'worked-series-heading';
+      const h5 = document.createElement('h5');
+      h5.textContent = ex.title;
+      const verdict = document.createElement('span');
+      verdict.className = `example-verdict-text ${ex.expectedMatch ? 'match' : 'different'}`;
+      verdict.textContent = ex.expectedMatch ? '● MATCH' : '× NON-MATCH';
+      header.append(h5, verdict);
 
-      const pairBox = document.createElement('div');
-      pairBox.className = 'example-pair';
-      for (const [label, entry] of [['Earlier (n back)', item.earlier], ['Current series', item.current]]) {
-        const block = document.createElement('div');
-        block.className = 'example-side';
-        const cap = document.createElement('span');
-        cap.className = 'example-side-label';
-        cap.textContent = label;
-        block.append(cap, renderMiniSeriesRow(entry.terms, activeLevel));
-        if (showBreakdown) {
-          const ruleEl = document.createElement('p');
-          ruleEl.className = 'example-rule-line';
-          ruleEl.textContent = entry.rule;
-          block.append(ruleEl);
-        }
-        pairBox.append(block);
-      }
+      const pair = document.createElement('div');
+      pair.className = 'xray-pair';
+      pair.append(
+        buildSeriesMiniBlock('Earlier series', ex.earlier, currentLevel),
+        buildSeriesMiniBlock('Current series', ex.current, currentLevel),
+      );
 
-      const note = document.createElement('p');
-      note.className = 'example-note';
-      note.textContent = item.note;
+      const explain = document.createElement('p');
+      explain.className = 'example-explanation';
+      explain.textContent = ex.explanation;
 
-      card.append(badge, pairBox, note);
-      cards.append(card);
+      card.append(header, pair, explain);
+      grid.append(card);
     }
 
-    container.replaceChildren(picker, header, cards);
+    container.append(nav, meta, grid);
   };
 
-  paint();
+  drawLevel(currentLevel);
 }

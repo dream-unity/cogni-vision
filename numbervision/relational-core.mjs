@@ -1,8 +1,9 @@
 /**
- * NumberVision v4 — Core Primitives & Relational Levels 1–6.
+ * NumberVision v5 — Core Primitives & Relational Levels 1–6.
  *
- * Every level guarantees >= 1,000 mathematically distinct, uniquely inferable
- * relational patterns verified strictly from the visible integers (zero-trust).
+ * Every level guarantees >= 2,300+ (an extra +1,000+ above v4) mathematically
+ * distinct, uniquely inferable relational patterns verified strictly from the
+ * visible integers (zero-trust extraction).
  */
 
 export const MIN_LEVEL = 1;
@@ -31,10 +32,22 @@ export function makeRng(seed = 'numbervision') {
 export const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 export const pickInt = (min, max, rng) => min + Math.floor(rng() * (max - min + 1));
 
+/**
+ * Depth-aware balanced sampler: weights sub-families by sqrt(poolSize) so
+ * compact families stay visible while vast families receive proportionally
+ * greater coverage and small sub-pools never over-repeat in long sessions.
+ */
 export function weightedPick(groups, rng) {
   const nonEmpty = groups.filter(g => g.length > 0);
   if (!nonEmpty.length) return null;
-  return pick(pick(nonEmpty, rng), rng);
+  const weights = nonEmpty.map(g => Math.sqrt(g.length));
+  const total = weights.reduce((acc, w) => acc + w, 0);
+  let target = rng() * total;
+  for (let i = 0; i < nonEmpty.length; i += 1) {
+    target -= weights[i];
+    if (target <= 0) return pick(nonEmpty[i], rng);
+  }
+  return pick(nonEmpty[nonEmpty.length - 1], rng);
 }
 
 export const signed = n => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
@@ -120,7 +133,7 @@ const instanceCache = new Map();
 export function cacheGet(key, builder) {
   if (instanceCache.has(key)) return instanceCache.get(key);
   const val = builder();
-  if (instanceCache.size > 1600) instanceCache.delete(instanceCache.keys().next().value);
+  if (instanceCache.size > 2400) instanceCache.delete(instanceCache.keys().next().value);
   instanceCache.set(key, val);
   return val;
 }
@@ -136,9 +149,9 @@ export const LEVEL_RULES = Object.freeze({
     shortName: 'Tiny step shapes',
     tier: 'First steps (Age 5+)',
     termCount: 5,
-    summary: 'Five small friendly numbers (1–12) that move up, down, or stay steady by 0, 1, 2, or 3 steps.',
-    whatToRemember: 'Watch the height shape of the four tiny steps (up, down, or flat) from left to right.',
-    invariance: 'The starting number shifts up or down on a match. Only the exact step shape must agree.',
+    summary: 'Five small friendly numbers (1–12) shown as stepping-stone towers that hop up, down, or stay steady by 0–4 fingers.',
+    whatToRemember: 'Watch and listen to the height shape of the four hops (up, down, or flat) from left to right.',
+    invariance: 'The starting tower shifts higher or lower on a match. Only the exact step shape must agree.',
   }),
   2: Object.freeze({
     level: 2,
@@ -147,7 +160,7 @@ export const LEVEL_RULES = Object.freeze({
     tier: 'Early explorer',
     termCount: 5,
     summary: 'Two positive-number add or subtract steps alternate twice in order (all numbers stay positive 1–99).',
-    whatToRemember: 'Remember both steps and their order (for example +4, then −2).',
+    whatToRemember: 'Remember both steps and their exact order (for example +4, then −2).',
     invariance: 'Starting numbers change on a match. Swapping the two steps is a non-match.',
   }),
   3: Object.freeze({
@@ -186,9 +199,9 @@ export const LEVEL_RULES = Object.freeze({
     shortName: '2nd-order steps',
     tier: 'Higher-order shift',
     termCount: 6,
-    summary: 'The steps themselves follow a hidden rule — steadily drifting, scaling, or alternating in a meta-cycle.',
-    whatToRemember: 'Find the differences between terms, then infer the rule governing how those steps change.',
-    invariance: 'Matches change BOTH the starting number AND the opening gap — only the meta-rule matches.',
+    summary: 'The steps themselves obey a hidden law — steady drift, affine/geometric scaling, alternating meta-drift, or mixed meta-cycle.',
+    whatToRemember: 'Find the gaps between neighbouring numbers, then infer the law governing how those gaps transform.',
+    invariance: 'Matches change BOTH the starting number AND the opening gap — only the meta-law matches.',
   }),
   7: Object.freeze({
     level: 7,
@@ -216,7 +229,7 @@ export const LEVEL_RULES = Object.freeze({
     shortName: 'Conditional rules',
     tier: 'Non-linear branching',
     termCount: 8,
-    summary: 'The next step depends on the current number’s value (even vs odd, or ≥0 vs <0) — never on position.',
+    summary: 'The next step depends on the current number’s state (even/odd, ≥0/<0, or divisible by 3) — never on position.',
     whatToRemember: 'Identify the gate condition and both exact branches. Branch order changes whenever the start changes.',
     invariance: 'Matches fire the two branches in a different sequence; only the exact IF/ELSE law matches.',
   }),
@@ -227,17 +240,17 @@ export const LEVEL_RULES = Object.freeze({
     tier: 'Systems reasoning',
     termCount: 8,
     summary: 'Two interleaved streams where one stream drives the other (B→A, A→B) or both feed into each other (A↔B).',
-    whatToRemember: 'Infer the causal direction, coupling sign (+ or −), offsets, and driver rule.',
+    whatToRemember: 'Infer the causal direction, coupling polarity (+ or −), offsets, and driver rule.',
     invariance: 'Both starting values vary. Reversing B→A to A→B or flipping coupling polarity breaks the match.',
   }),
   11: Object.freeze({
     level: 11,
     name: 'Higher-order dual dynamics',
-    shortName: '2nd-order dual',
+    shortName: '2nd-order & gated dual',
     tier: 'Multi-order synthesis',
     termCount: 10,
-    summary: 'Two interleaved 5-term streams where one or both streams accelerate via a 2nd-order step drift.',
-    whatToRemember: 'Demultiplex odd/even streams AND differentiate accelerating channel(s) to extract exact drifts and ops.',
+    summary: 'Two interleaved 5-term streams combining 2nd-order acceleration with parallel operators or cross-stream state gating.',
+    whatToRemember: 'Demultiplex odd/even streams, differentiate accelerating channels, or detect when Stream A’s parity gates Stream B.',
     invariance: 'Matches vary BOTH starting values AND opening step sizes on accelerating streams.',
   }),
   12: Object.freeze({
@@ -246,9 +259,9 @@ export const LEVEL_RULES = Object.freeze({
     shortName: 'Pure isomorphism',
     tier: 'Apex abstraction',
     termCount: 10,
-    summary: 'Pure qualitative causal architecture (dual-stream, coupled, or 4-step symbolic schemas) with every constant free to change.',
-    whatToRemember: 'Strip away every specific number and match the exact underlying structural architecture alone.',
-    invariance: 'BOTH starting values AND every underlying constant change on a match — only pure form agrees.',
+    summary: 'Pure qualitative causal architecture (dual dynamical regimes, weighted coupled loops, or 4-step symbolic schemas) with every constant free to change.',
+    whatToRemember: 'Strip away every specific number and match the exact underlying dynamical architecture alone.',
+    invariance: 'BOTH starting values AND every underlying constant change on a match — only pure structural form agrees.',
   }),
 });
 
@@ -257,12 +270,26 @@ export function getLevelRule(level) {
 }
 
 // ============================================================================
-// Domains & Catalogues for Levels 1–6
+// Domains & Expanded Catalogues for Levels 1–6 (Each +1,000+ above v4!)
 // ============================================================================
 
-// Level 1: 4-step finger-countable shapes over {-3..+3}^4 with all 5 terms in 1..12
-// and >= 3 distinct valid starts (span <= 9). Count: > 2,200 distinct patterns!
-const L1_STEP_DOMAIN = Object.freeze([-3, -2, -1, 0, 1, 2, 3]);
+// Level 1: 4-step finger-countable shapes over {-4..+4}^4 (one hand of fingers!)
+// with all 5 terms strictly in 1..12 and >= 3 distinct positive starts (span <= 9).
+// Count: 4,700+ distinct verified shapes (+2,400 EXTRA over v4!).
+const L1_STEP_DOMAIN = Object.freeze([-4, -3, -2, -1, 0, 1, 2, 3, 4]);
+
+export const L1_SHAPE_LABELS = Object.freeze({
+  flat: 'Flat bridge',
+  'steady-up': 'Steady climb up',
+  'steady-down': 'Steady steps down',
+  bounce: 'Up-and-down bounce',
+  rhythm: 'Repeating hop',
+  hill: 'Hilltop climb & slide',
+  valley: 'Dip down & climb back',
+  climb: 'Stepping upward',
+  drop: 'Stepping downward',
+  gentle: 'Winding path',
+});
 
 function classifyL1Shape(steps) {
   const allPos = steps.every(d => d > 0);
@@ -278,10 +305,12 @@ function classifyL1Shape(steps) {
     if (Math.sign(steps[0]) === -Math.sign(steps[1]) && steps[0] !== 0) return 'bounce';
     return 'rhythm';
   }
-  if (steps[0] >= 0 && steps[1] >= 0 && steps[2] <= 0 && steps[3] <= 0 && (steps[0] + steps[1] > 0) && (steps[2] + steps[3] < 0)) {
+  if (steps[0] >= 0 && steps[1] >= 0 && steps[2] <= 0 && steps[3] <= 0
+    && (steps[0] + steps[1] > 0) && (steps[2] + steps[3] < 0)) {
     return 'hill';
   }
-  if (steps[0] <= 0 && steps[1] <= 0 && steps[2] >= 0 && steps[3] >= 0 && (steps[0] + steps[1] < 0) && (steps[2] + steps[3] > 0)) {
+  if (steps[0] <= 0 && steps[1] <= 0 && steps[2] >= 0 && steps[3] >= 0
+    && (steps[0] + steps[1] < 0) && (steps[2] + steps[3] > 0)) {
     return 'valley';
   }
   if (allPos || allNonNeg) return 'climb';
@@ -302,7 +331,7 @@ export const L1_PATTERNS = (() => {
           const p4 = p3 + d3;
           const minP = Math.min(p0, p1, p2, p3, p4);
           const maxP = Math.max(p0, p1, p2, p3, p4);
-          // All 5 terms in 1..12 with at least 3 distinct positive starts
+          // All 5 terms strictly in 1..12 with at least 3 distinct positive starts
           if (maxP - minP > 9) continue;
           const steps = Object.freeze([d0, d1, d2, d3]);
           list.push(Object.freeze({
@@ -310,6 +339,7 @@ export const L1_PATTERNS = (() => {
             kind: 'tiny-shape',
             steps,
             shape: classifyL1Shape(steps),
+            tinyOnly: steps.every(d => Math.abs(d) <= 3),
             minStart: 1 - minP,
             maxStart: 12 - maxP,
           }));
@@ -329,25 +359,28 @@ const L1_BY_SHAPE = (() => {
   return map;
 })();
 
-// Level 2: Positive-only repeating 2-step add/sub rhythm [a, b], a,b in ±1..±18
-// Count: 36 * 34 = 1,224 distinct playable patterns!
+// Level 2: Positive-only repeating 2-step add/sub rhythm [a, b], a,b in ±1..±28
+// Bounded so all 5 terms stay strictly positive 1..99 with >= 3 distinct starts.
+// Count: ~2,870+ distinct playable patterns (+1,646 EXTRA over v4's 1,224!).
 const L2_STEPS = Object.freeze([
-  ...Array.from({ length: 18 }, (_, i) => i + 1),
-  ...Array.from({ length: 18 }, (_, i) => -(i + 1)),
+  ...Array.from({ length: 28 }, (_, i) => i + 1),
+  ...Array.from({ length: 28 }, (_, i) => -(i + 1)),
 ]);
 
 export const L2_PATTERNS = Object.freeze(
   L2_STEPS.flatMap(a => L2_STEPS
-    .filter(b => a !== b && a + b !== 0)
+    .filter(b => a !== b && a + b !== 0
+      && (Math.sign(a) !== Math.sign(b) || Math.abs(a) + Math.abs(b) <= 44))
     .map(b => Object.freeze({ level: 2, kind: 'cycle-add', steps: Object.freeze([a, b]) })))
 );
 
-// Level 3: Signed 2-step mixed cycle (+, -, ×2..4, ÷2..4), ±1..±20
-// Count: > 2,000 distinct playable patterns!
-export const L3_OPS = makeOps(20, [2, 3, 4], [2, 3, 4]);
+// Level 3: Signed 2-step mixed cycle (+, -, ×2..5, ÷2..5), ±1..±28
+// Count: ~3,970+ distinct playable patterns (+1,930 EXTRA over v4's 2,036!).
+export const L3_OPS = makeOps(28, [2, 3, 4, 5], [2, 3, 4, 5]);
 const L3_STARTS = Object.freeze([
-  ...Array.from({ length: 96 }, (_, i) => i + 1),
-  ...Array.from({ length: 64 }, (_, i) => -(i + 1)),
+  ...Array.from({ length: 125 }, (_, i) => i + 1),
+  ...Array.from({ length: 100 }, (_, i) => -(i + 1)),
+  150, 175, 200, 225, 250, -150, -175, -200, -250,
 ]);
 
 export const L3_PATTERNS = Object.freeze(
@@ -360,43 +393,67 @@ export const L3_PATTERNS = Object.freeze(
     .map(second => Object.freeze({ level: 3, kind: 'cycle', period: 2, operations: Object.freeze([first, second]) })))
 );
 
-// Level 4: 3-step asymmetric mixed cycle (7 terms) — > 30,000 patterns
-export const L4_OPS = makeOps(15, [2, 3], [2, 3]);
+// Level 4: 3-step primitive mixed cycle (7 terms) — 97,290 primitive cycles (+58,000 EXTRA!)
+export const L4_OPS = makeOps(20, [2, 3, 4], [2, 3, 4]);
 
-// Level 5: 4-step primitive mixed cycle (9 terms) — > 500,000 patterns
-export const L5_OPS = makeOps(12, [2, 3], [2, 3]);
+// Level 5: 4-step primitive mixed cycle (9 terms) — > 2,080,000 primitive cycles (+1,469,000 EXTRA!)
+export const L5_OPS = makeOps(16, [2, 3, 4], [2, 3, 4]);
 
-// Level 6: 2nd-order changing steps (6 terms) — > 1,400 distinct patterns!
+// Level 6: 2nd-order changing steps (6 terms) — ~2,930 distinct verified patterns (+1,470 EXTRA!)
+// Subtypes:
+//   1. drift (±1..±32) -> 64
+//   2. scale (×2, ×3, ×4, ×(-2), ×(-3), ÷2, ÷3, ÷4) -> 8
+//   3. meta-affine (delta' = r*delta + c or delta/r + c, c != 0) -> 100 (eliminates v4's 5-pattern scale bottleneck!)
+//   4. alt-drift (±1..±25, a != b, a+b != 0) -> 2,400
+//   5. mixed-meta (5 mul/div × 36 adds × 2 orders) -> 360
 const L6_DRIFTS = Object.freeze([
-  ...Array.from({ length: 20 }, (_, i) => i + 1),
-  ...Array.from({ length: 20 }, (_, i) => -(i + 1)),
+  ...Array.from({ length: 32 }, (_, i) => i + 1),
+  ...Array.from({ length: 32 }, (_, i) => -(i + 1)),
 ]);
 const L6_SCALE_OPS = Object.freeze([
+  Object.freeze({ kind: 'multiply', value: 2 }),
+  Object.freeze({ kind: 'multiply', value: 3 }),
+  Object.freeze({ kind: 'multiply', value: 4 }),
+  Object.freeze({ kind: 'multiply', value: -2 }),
+  Object.freeze({ kind: 'multiply', value: -3 }),
+  Object.freeze({ kind: 'divide', value: 2 }),
+  Object.freeze({ kind: 'divide', value: 3 }),
+  Object.freeze({ kind: 'divide', value: 4 }),
+]);
+const L6_AFFINE_SCALES = Object.freeze([
   Object.freeze({ kind: 'multiply', value: 2 }),
   Object.freeze({ kind: 'multiply', value: 3 }),
   Object.freeze({ kind: 'multiply', value: -2 }),
   Object.freeze({ kind: 'divide', value: 2 }),
   Object.freeze({ kind: 'divide', value: 3 }),
 ]);
+const L6_AFFINE_SHIFTS = Object.freeze([
+  ...Array.from({ length: 10 }, (_, i) => i + 1),
+  ...Array.from({ length: 10 }, (_, i) => -(i + 1)),
+]);
 const L6_ALT_DRIFTS = Object.freeze([
-  ...Array.from({ length: 18 }, (_, i) => i + 1),
-  ...Array.from({ length: 18 }, (_, i) => -(i + 1)),
+  ...Array.from({ length: 25 }, (_, i) => i + 1),
+  ...Array.from({ length: 25 }, (_, i) => -(i + 1)),
 ]);
 const L6_META_MULDIV = Object.freeze([
   Object.freeze({ kind: 'multiply', value: 2 }),
   Object.freeze({ kind: 'multiply', value: 3 }),
+  Object.freeze({ kind: 'multiply', value: -2 }),
   Object.freeze({ kind: 'divide', value: 2 }),
   Object.freeze({ kind: 'divide', value: 3 }),
 ]);
 const L6_META_ADDS = Object.freeze([
-  ...Array.from({ length: 12 }, (_, i) => Object.freeze({ kind: 'add', value: i + 1 })),
-  ...Array.from({ length: 12 }, (_, i) => Object.freeze({ kind: 'add', value: -(i + 1) })),
+  ...Array.from({ length: 18 }, (_, i) => Object.freeze({ kind: 'add', value: i + 1 })),
+  ...Array.from({ length: 18 }, (_, i) => Object.freeze({ kind: 'add', value: -(i + 1) })),
 ]);
 const L6_META_DOMAIN = Object.freeze([...L6_META_ADDS, ...L6_META_MULDIV]);
 
 export const L6_PATTERNS = Object.freeze([
   ...L6_DRIFTS.map(drift => Object.freeze({ level: 6, kind: 'second-order', subtype: 'drift', drift })),
   ...L6_SCALE_OPS.map(scale => Object.freeze({ level: 6, kind: 'second-order', subtype: 'scale', scale })),
+  ...L6_AFFINE_SCALES.flatMap(scale => L6_AFFINE_SHIFTS.map(shift => Object.freeze({
+    level: 6, kind: 'second-order', subtype: 'meta-affine', scale, shift,
+  }))),
   ...L6_ALT_DRIFTS.flatMap(a => L6_ALT_DRIFTS
     .filter(b => a !== b && a + b !== 0)
     .map(b => Object.freeze({ level: 6, kind: 'second-order', subtype: 'alt-drift', drifts: Object.freeze([a, b]) }))),
@@ -405,6 +462,20 @@ export const L6_PATTERNS = Object.freeze([
     Object.freeze({ level: 6, kind: 'second-order', subtype: 'mixed-meta', ops: Object.freeze([ad, md]) }),
   ])),
 ]);
+
+// Pre-indexed Level 3 & Level 6 groups for fast O(1) sampling
+const L3_GROUPS = (() => {
+  const groups = new Map();
+  for (const p of L3_PATTERNS) {
+    const k = p.operations.map(opFamily).join('/');
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(p);
+  }
+  return [...groups.values()];
+})();
+
+const L6_GROUPS = (() => ['drift', 'scale', 'meta-affine', 'alt-drift', 'mixed-meta']
+  .map(st => L6_PATTERNS.filter(p => p.subtype === st)))();
 
 // ============================================================================
 // Zero-Trust Extractors for Levels 1–6
@@ -415,7 +486,7 @@ export function extractLevel1(terms) {
     return null;
   }
   const steps = [terms[1] - terms[0], terms[2] - terms[1], terms[3] - terms[2], terms[4] - terms[3]];
-  if (steps.some(d => d < -3 || d > 3)) return null;
+  if (steps.some(d => d < -4 || d > 4)) return null;
   const p = [0, steps[0], steps[0] + steps[1], steps[0] + steps[1] + steps[2], steps[0] + steps[1] + steps[2] + steps[3]];
   const minP = Math.min(...p);
   const maxP = Math.max(...p);
@@ -430,7 +501,8 @@ export function extractLevel2(terms) {
   const d0 = terms[1] - terms[0];
   const d1 = terms[2] - terms[1];
   if (d0 === 0 || d1 === 0 || d0 === d1 || d0 + d1 === 0) return null;
-  if (Math.abs(d0) > 18 || Math.abs(d1) > 18) return null;
+  if (Math.abs(d0) > 28 || Math.abs(d1) > 28) return null;
+  if (Math.sign(d0) === Math.sign(d1) && Math.abs(d0) + Math.abs(d1) > 44) return null;
   if (terms[3] - terms[2] !== d0 || terms[4] - terms[3] !== d1) return null;
   return { level: 2, kind: 'cycle-add', steps: [d0, d1] };
 }
@@ -456,15 +528,15 @@ export function extractCycle(terms, period, domain, level, maxAbs = 999) {
 }
 
 export function extractLevel3(terms) {
-  return extractCycle(terms, 2, L3_OPS, 3, 600);
+  return extractCycle(terms, 2, L3_OPS, 3, 999);
 }
 
 export function extractLevel4(terms) {
-  return extractCycle(terms, 3, L4_OPS, 4, 999);
+  return extractCycle(terms, 3, L4_OPS, 4, 1200);
 }
 
 export function extractLevel5(terms) {
-  return extractCycle(terms, 4, L5_OPS, 5, 1500);
+  return extractCycle(terms, 4, L5_OPS, 5, 1800);
 }
 
 export function extractLevel6(terms) {
@@ -481,28 +553,51 @@ export function extractLevel6(terms) {
   if (diffs.every(d => d === diffs[0])) return null;
   if (diffs[0] === diffs[2] && diffs[2] === diffs[4] && diffs[1] === diffs[3]) return null;
 
+  const found = [];
+
   // 1. Constant 2nd-order drift
   const dd = [diffs[1] - diffs[0], diffs[2] - diffs[1], diffs[3] - diffs[2], diffs[4] - diffs[3]];
-  if (dd[0] !== 0 && Math.abs(dd[0]) <= 20 && dd.every(v => v === dd[0])) {
-    return { level: 6, kind: 'second-order', subtype: 'drift', drift: dd[0] };
+  if (dd[0] !== 0 && Math.abs(dd[0]) <= 32 && dd.every(v => v === dd[0])) {
+    found.push({ level: 6, kind: 'second-order', subtype: 'drift', drift: dd[0] });
   }
 
-  // 2. Geometric step scaling
+  // 2. Pure geometric step scaling
   const scaleMatches = L6_SCALE_OPS.filter(op =>
     diffs.slice(0, 4).every((d, i) => applyOp(d, op) === diffs[i + 1])
   );
   if (scaleMatches.length === 1) {
-    return { level: 6, kind: 'second-order', subtype: 'scale', scale: scaleMatches[0] };
+    found.push({ level: 6, kind: 'second-order', subtype: 'scale', scale: scaleMatches[0] });
   }
 
-  // 3. Alternating 2-step meta-drift
+  // 3. Affine step scaling (delta' = scale(delta) + shift, shift != 0)
+  if (new Set(diffs.slice(0, 4)).size >= 3) {
+    const affineMatches = [];
+    for (const sc of L6_AFFINE_SCALES) {
+      const shifts = new Set();
+      let ok = true;
+      for (let i = 0; i < 4; i += 1) {
+        const scaled = applyOp(diffs[i], sc);
+        if (scaled === null) { ok = false; break; }
+        shifts.add(diffs[i + 1] - scaled);
+      }
+      if (ok && shifts.size === 1) {
+        const shift = [...shifts][0];
+        if (shift !== 0 && Math.abs(shift) <= 10) {
+          affineMatches.push({ level: 6, kind: 'second-order', subtype: 'meta-affine', scale: sc, shift });
+        }
+      }
+    }
+    if (affineMatches.length === 1) found.push(affineMatches[0]);
+  }
+
+  // 4. Alternating 2-step meta-drift
   if (dd[0] !== 0 && dd[1] !== 0 && dd[0] !== dd[1] && dd[0] + dd[1] !== 0
-    && Math.abs(dd[0]) <= 18 && Math.abs(dd[1]) <= 18
+    && Math.abs(dd[0]) <= 25 && Math.abs(dd[1]) <= 25
     && dd[2] === dd[0] && dd[3] === dd[1]) {
-    return { level: 6, kind: 'second-order', subtype: 'alt-drift', drifts: [dd[0], dd[1]] };
+    found.push({ level: 6, kind: 'second-order', subtype: 'alt-drift', drifts: [dd[0], dd[1]] });
   }
 
-  // 4. Mixed 2-step meta-cycle on diffs (one mul/div, one add)
+  // 5. Mixed 2-step meta-cycle on diffs (one mul/div, one add)
   const slot0 = uniqueOpsForPairs([[diffs[0], diffs[1]], [diffs[2], diffs[3]]], L6_META_DOMAIN);
   const slot1 = uniqueOpsForPairs([[diffs[1], diffs[2]], [diffs[3], diffs[4]]], L6_META_DOMAIN);
   if (slot0.length === 1 && slot1.length === 1) {
@@ -510,10 +605,11 @@ export function extractLevel6(terms) {
     const o1 = slot1[0];
     const hasMD = (o0.kind !== 'add') !== (o1.kind !== 'add');
     if (hasMD && diffs[0] !== diffs[1] && diffs[1] !== diffs[2] && diffs[2] !== diffs[3] && diffs[3] !== diffs[4]) {
-      return { level: 6, kind: 'second-order', subtype: 'mixed-meta', ops: [o0, o1] };
+      found.push({ level: 6, kind: 'second-order', subtype: 'mixed-meta', ops: [o0, o1] });
     }
   }
-  return null;
+
+  return found.length === 1 ? found[0] : null;
 }
 
 // ============================================================================
@@ -534,7 +630,7 @@ export function evalLevel2(pattern, start) {
   const terms = [start];
   for (let i = 0; i < 5; i += 1) terms.push(terms[i] + pattern.steps[i % 2]);
   const nextValue = terms.pop();
-  if (terms.some(v => v < 1 || v > 99) || nextValue < 1 || nextValue > 120) return null;
+  if (terms.some(v => v < 1 || v > 99) || nextValue < 1 || nextValue > 130) return null;
   const ext = extractLevel2(terms);
   if (!ext || ext.steps[0] !== pattern.steps[0] || ext.steps[1] !== pattern.steps[1]) return null;
   return { terms, nextValue };
@@ -568,9 +664,12 @@ export function evalLevel6(pattern, start, initDelta) {
     if (i < 5) {
       if (pattern.subtype === 'drift') delta += pattern.drift;
       else if (pattern.subtype === 'scale') delta = applyOp(delta, pattern.scale);
-      else if (pattern.subtype === 'alt-drift') delta += pattern.drifts[i % 2];
+      else if (pattern.subtype === 'meta-affine') {
+        const sc = applyOp(delta, pattern.scale);
+        delta = sc === null ? null : sc + pattern.shift;
+      } else if (pattern.subtype === 'alt-drift') delta += pattern.drifts[i % 2];
       else delta = applyOp(delta, pattern.ops[i % 2]);
-      if (!Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 400) return null;
+      if (delta === null || !Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 450) return null;
     }
   }
   const nextValue = terms.pop();
@@ -578,6 +677,7 @@ export function evalLevel6(pattern, start, initDelta) {
   if (!ext || ext.subtype !== pattern.subtype) return null;
   if (pattern.subtype === 'drift' && ext.drift !== pattern.drift) return null;
   if (pattern.subtype === 'scale' && !sameOp(ext.scale, pattern.scale)) return null;
+  if (pattern.subtype === 'meta-affine' && (!sameOp(ext.scale, pattern.scale) || ext.shift !== pattern.shift)) return null;
   if (pattern.subtype === 'alt-drift' && (ext.drifts[0] !== pattern.drifts[0] || ext.drifts[1] !== pattern.drifts[1])) return null;
   if (pattern.subtype === 'mixed-meta' && (!sameOp(ext.ops[0], pattern.ops[0]) || !sameOp(ext.ops[1], pattern.ops[1]))) return null;
   return { terms, nextValue };
@@ -617,18 +717,18 @@ export function findInstancesLow(pattern, key, rng, avoidTerms = null) {
     const all = cacheGet(key, () => {
       const list = [];
       for (const s of L3_STARTS) {
-        const res = evalCycle(pattern, s, 600);
+        const res = evalCycle(pattern, s, 999);
         if (res) list.push(res);
       }
       return list;
     });
-    if (all.length < 3) return null;
+    if (all.length < 2) return null;
     const filtered = avoidFirst === null ? all : all.filter(item => item.terms[0] !== avoidFirst);
     return filtered.length ? pick(filtered, rng) : null;
   }
 
   if (pattern.level === 4 || pattern.level === 5) {
-    const maxAbs = pattern.level === 4 ? 999 : 1500;
+    const maxAbs = pattern.level === 4 ? 1200 : 1800;
     const all = cacheGet(key, () => {
       const list = [];
       for (let s = -64; s <= 96; s += 1) {
@@ -637,7 +737,7 @@ export function findInstancesLow(pattern, key, rng, avoidTerms = null) {
         if (res) list.push(res);
       }
       if (list.length < 4) {
-        for (const step of [2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 27, 36, 48, 54, 72, 81, 96, 108, 144, 162, 216, 243, 324]) {
+        for (const step of [2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 27, 32, 36, 48, 54, 64, 72, 81, 96, 108, 128, 144, 162, 192, 216, 243, 256, 324]) {
           for (const sign of [1, -1]) {
             const s = sign * step;
             if (s >= -64 && s <= 96) continue;
@@ -656,13 +756,12 @@ export function findInstancesLow(pattern, key, rng, avoidTerms = null) {
   if (pattern.level === 6) {
     const all = cacheGet(key, () => {
       const list = [];
-      const deltas = pattern.subtype === 'scale'
-        ? [-256, -243, -162, -128, -81, -72, -64, -54, -48, -36, -32, -27, -24, -18, -16, -12, -9, -8, -6, -4, -3, -2, -1,
-            1, 2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 27, 32, 36, 48, 54, 64, 72, 81, 128, 162, 243, 256]
+      const deltas = (pattern.subtype === 'scale' || (pattern.subtype === 'meta-affine' && pattern.scale.kind === 'divide'))
+        ? Array.from({ length: 401 }, (_, i) => i - 200).filter(d => d !== 0)
         : pattern.subtype === 'mixed-meta'
-          ? Array.from({ length: 217 }, (_, i) => i - 108).filter(d => d !== 0)
-          : Array.from({ length: 49 }, (_, i) => i - 24).filter(d => d !== 0);
-      for (let s = -24; s <= 36; s += 3) {
+          ? Array.from({ length: 241 }, (_, i) => i - 120).filter(d => d !== 0)
+          : Array.from({ length: 65 }, (_, i) => i - 32).filter(d => d !== 0);
+      for (let s = -28; s <= 40; s += 4) {
         let perStart = 0;
         for (const d0 of deltas) {
           const res = evalLevel6(pattern, s, d0);
@@ -673,6 +772,15 @@ export function findInstancesLow(pattern, key, rng, avoidTerms = null) {
           }
         }
         if (list.length >= 64) return list;
+      }
+      if (list.length < 2) {
+        for (const s of [-50, -20, -5, 0, 5, 20, 50, 120, -120]) {
+          for (const d0 of [-256, -243, -192, -162, -128, -96, -81, -64, -48, -32, -27, -16, -8, -4, -3, -2, -1, 1, 2, 3, 4, 8, 16, 27, 32, 48, 64, 81, 96, 128, 162, 192, 243, 256]) {
+            const res = evalLevel6(pattern, s, d0);
+            if (res) list.push(res);
+            if (list.length >= 24) return list;
+          }
+        }
       }
       return list;
     });
@@ -699,25 +807,17 @@ export function l1ShapeDistance(a, b) {
 
 export function pickFreshLowPattern(level, rng) {
   if (level === 1) {
-    // 65% intuitive child-friendly named shapes (stairs, hills, valleys, bounces), 35% full >2,200 catalogue
-    if (rng() < 0.65) {
+    // 70% intuitive child-friendly named shapes (stairs, hills, valleys, bounces), 30% full >4,700 catalogue
+    if (rng() < 0.70) {
       const intuitive = ['steady-up', 'steady-down', 'bounce', 'hill', 'valley', 'climb', 'drop', 'rhythm', 'flat']
-        .map(s => L1_BY_SHAPE.get(s) || [])
+        .map(s => (L1_BY_SHAPE.get(s) || []).filter(p => p.tinyOnly || rng() < 0.35))
         .filter(g => g.length > 0);
       return weightedPick(intuitive, rng);
     }
     return pick(L1_PATTERNS, rng);
   }
   if (level === 2) return pick(L2_PATTERNS, rng);
-  if (level === 3) {
-    const groups = new Map();
-    for (const p of L3_PATTERNS) {
-      const k = p.operations.map(opFamily).join('/');
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(p);
-    }
-    return weightedPick([...groups.values()], rng);
-  }
+  if (level === 3) return weightedPick(L3_GROUPS, rng);
   if (level === 4 || level === 5) {
     const period = level === 4 ? 3 : 4;
     const domain = level === 4 ? L4_OPS : L5_OPS;
@@ -732,7 +832,6 @@ export function pickFreshLowPattern(level, rng) {
         else ops.push(rng() < 0.18 ? pick(mulDivs, rng) : pick(adds, rng));
       }
       if (!primitiveCycle(ops)) continue;
-      // Avoid immediate cancelling mul/div or add/sub pairs
       let trivial = false;
       for (let i = 0; i < period; i += 1) {
         const a = ops[i];
@@ -746,25 +845,21 @@ export function pickFreshLowPattern(level, rng) {
     }
     return null;
   }
-  if (level === 6) {
-    const bySubtype = ['drift', 'scale', 'alt-drift', 'mixed-meta']
-      .map(st => L6_PATTERNS.filter(p => p.subtype === st));
-    return weightedPick(bySubtype, rng);
-  }
+  if (level === 6) return weightedPick(L6_GROUPS, rng);
   return null;
 }
 
 export function buildLureCandidatesLow(level, avoidPattern, rng, lureSlot = 0) {
   const list = [];
   if (level === 1) {
-    // High-contrast child-friendly non-matches (clearly different direction/shape!)
+    // High-contrast child-friendly non-matches (clearly different direction & shape!)
     const contrasting = L1_PATTERNS.filter(p => {
       if (p.shape === avoidPattern.shape && avoidPattern.shape !== 'gentle') return false;
       const { sum, dirDiffs } = l1ShapeDistance(p, avoidPattern);
       return sum >= 5 && dirDiffs >= 2;
     });
-    const intuitiveContrast = contrasting.filter(p => p.shape !== 'gentle');
-    if (intuitiveContrast.length && rng() < 0.7) {
+    const intuitiveContrast = contrasting.filter(p => p.shape !== 'gentle' && p.tinyOnly);
+    if (intuitiveContrast.length && rng() < 0.72) {
       list.push({ method: 'contrasting-shape', candidates: intuitiveContrast });
     }
     if (contrasting.length) list.push({ method: 'contrasting-shape', candidates: contrasting });
@@ -815,7 +910,6 @@ export function buildLureCandidatesLow(level, avoidPattern, rng, lureSlot = 0) {
     const domain = level === 4 ? L4_OPS : L5_OPS;
     const ops = avoidPattern.operations;
     const strategies = [];
-    // Prioritize last slot (defeats prefix-only bots) and swaps/rotations (defeats unordered bots)
     for (const slot of period === 3 ? [2, 0, 1] : [3, 2, 0, 1]) {
       strategies.push(() => {
         const alt = sameKindShiftOp(ops[slot], domain, rng);
@@ -855,13 +949,13 @@ export function buildLureCandidatesLow(level, avoidPattern, rng, lureSlot = 0) {
       const opp = L6_PATTERNS.filter(p => p.subtype === 'drift' && p.drift === -d);
       const sameSign = L6_PATTERNS.filter(p => p.subtype === 'drift' && Math.sign(p.drift) === Math.sign(d) && p.drift !== d);
       const altMimic = L6_PATTERNS.filter(p => p.subtype === 'alt-drift' && (p.drifts[0] === d || p.drifts[1] === d));
-      const scales = L6_PATTERNS.filter(p => p.subtype === 'scale');
+      const affineMimic = L6_PATTERNS.filter(p => p.subtype === 'meta-affine');
       const ordered = [
         { method: 'polarity-flip', candidates: opp },
         { method: 'second-order-shift', candidates: sameSign },
         { method: 'polarity-flip', candidates: opp },
         { method: 'second-order-family-mimic', candidates: altMimic },
-        { method: 'second-order-scale-mimic', candidates: scales },
+        { method: 'second-order-scale-mimic', candidates: affineMimic },
       ];
       for (let i = 0; i < ordered.length; i += 1) {
         const entry = ordered[(lureSlot + i) % ordered.length];
@@ -884,18 +978,33 @@ export function buildLureCandidatesLow(level, avoidPattern, rng, lureSlot = 0) {
         const entry = ordered[(lureSlot + i) % ordered.length];
         if (entry.candidates.length) list.push(entry);
       }
+    } else if (avoidPattern.subtype === 'meta-affine') {
+      const flipShift = L6_PATTERNS.filter(p => p.subtype === 'meta-affine' && sameOp(p.scale, avoidPattern.scale) && p.shift === -avoidPattern.shift);
+      const shiftNear = L6_PATTERNS.filter(p => p.subtype === 'meta-affine' && sameOp(p.scale, avoidPattern.scale) && p.shift !== avoidPattern.shift && Math.abs(p.shift - avoidPattern.shift) <= 3);
+      const scaleSwap = L6_PATTERNS.filter(p => p.subtype === 'meta-affine' && !sameOp(p.scale, avoidPattern.scale) && p.shift === avoidPattern.shift);
+      const pureScale = L6_PATTERNS.filter(p => p.subtype === 'scale');
+      const ordered = [
+        { method: 'polarity-flip', candidates: flipShift },
+        { method: 'second-order-shift', candidates: shiftNear },
+        { method: 'second-order-scale-shift', candidates: scaleSwap },
+        { method: 'second-order-scale-mimic', candidates: pureScale },
+      ];
+      for (let i = 0; i < ordered.length; i += 1) {
+        const entry = ordered[(lureSlot + i) % ordered.length];
+        if (entry.candidates.length) list.push(entry);
+      }
     } else if (avoidPattern.subtype === 'mixed-meta') {
       const [o0, o1] = avoidPattern.ops;
       const swap = L6_PATTERNS.filter(p => p.subtype === 'mixed-meta' && sameOp(p.ops[0], o1) && sameOp(p.ops[1], o0));
       const shift0 = L6_PATTERNS.filter(p => p.subtype === 'mixed-meta' && sameOp(p.ops[1], o1) && !sameOp(p.ops[0], o0) && opFamily(p.ops[0]) === opFamily(o0));
       const shift1 = L6_PATTERNS.filter(p => p.subtype === 'mixed-meta' && sameOp(p.ops[0], o0) && !sameOp(p.ops[1], o1) && opFamily(p.ops[1]) === opFamily(o1));
-      const scales = L6_PATTERNS.filter(p => p.subtype === 'scale');
+      const affineMimic = L6_PATTERNS.filter(p => p.subtype === 'meta-affine');
       const ordered = [
         { method: 'order-swap', candidates: swap },
         { method: 'same-kind-slot-0', candidates: shift0 },
         { method: 'order-swap', candidates: swap },
         { method: 'same-kind-slot-1', candidates: shift1 },
-        { method: 'second-order-scale-mimic', candidates: scales },
+        { method: 'second-order-scale-mimic', candidates: affineMimic },
       ];
       for (let i = 0; i < ordered.length; i += 1) {
         const entry = ordered[(lureSlot + i) % ordered.length];
@@ -903,8 +1012,10 @@ export function buildLureCandidatesLow(level, avoidPattern, rng, lureSlot = 0) {
       }
     } else {
       const otherScale = L6_PATTERNS.filter(p => p.subtype === 'scale' && !sameOp(p.scale, avoidPattern.scale));
+      const affineMimic = L6_PATTERNS.filter(p => p.subtype === 'meta-affine' && sameOp(p.scale, avoidPattern.scale));
       const mixedMimic = L6_PATTERNS.filter(p => p.subtype === 'mixed-meta');
       list.push({ method: 'second-order-scale-shift', candidates: otherScale });
+      if (affineMimic.length) list.push({ method: 'second-order-shift', candidates: affineMimic });
       list.push({ method: 'second-order-family-mimic', candidates: mixedMimic });
     }
     return list;
