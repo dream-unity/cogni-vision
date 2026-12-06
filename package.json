@@ -1,0 +1,15 @@
+{
+  "name": "cogni-vision",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CogniVision: MazeVision and NumberVision at philosophyofintelligence.life/cognivision/",
+  "scripts": {
+    "build": "node --experimental-vm-modules scripts/build-release.mjs",
+    "test": "node --experimental-vm-modules --test tests/*.test.cjs",
+    "test:current": "node scripts/test-current.mjs",
+    "check:release": "node --experimental-vm-modules scripts/build-release.mjs --verify dist/web-release"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
