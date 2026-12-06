@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/dream-unity/cogni-vision",
-  "sourceCommit": "8550bcf159e1e0a481d8bba74bc48d179b702bc4",
+  "sourceCommit": "cae6376759f899ac7e0064d9a689fad01a37c971",
   "mountPath": "/cognivision/",
   "routes": [
     "/cognivision/",
@@ -30,7 +30,7 @@
       "bytes": 12642
     },
     "examples.mjs": {
-      "sha256": "e67ded85786d2441fac9f4537deec8369dfbce95b85ba5c29e614bd0e5daef96",
+      "sha256": "2dab42e0d1bacaedfe4c0f7c44689374d0c940f2573606d84cb401fa52b8265c",
       "bytes": 11383
     },
     "game.css": {
@@ -38,7 +38,7 @@
       "bytes": 26472
     },
     "game.mjs": {
-      "sha256": "b715d8378cb03be71fcfba196d4ee44db49a4c68dd708da4fc92ff8e831df730",
+      "sha256": "bc609b7223440178421574ae595294a64bfee3ce99ad221a27e94dfb170f04cf",
       "bytes": 41570
     },
     "icon.svg": {
@@ -50,7 +50,7 @@
       "bytes": 4630
     },
     "maze-stage.mjs": {
-      "sha256": "88193ddc845deb8d1dabff284100e609c82ca4d0f7c51991050eebb2c45b0e4c",
+      "sha256": "6b6de7fd0389d7d2d2078735fdd2822441d239f9df866dbeb539e1544c01b330",
       "bytes": 57712
     },
     "maze-worlds.mjs": {
@@ -58,7 +58,7 @@
       "bytes": 25889
     },
     "mazevision/index.html": {
-      "sha256": "b5a0f4c348509837c9717a8c56386118e8d7f2c0e8a5343a2d1cfff8172d979e",
+      "sha256": "afaa554bb17d7cc65bbdb504561d5c5f0de7fc2e2547e6e250fe256eacf8cff4",
       "bytes": 20378
     },
     "mazevision/learn-level-1.png": {
@@ -70,7 +70,7 @@
       "bytes": 13911
     },
     "nback.mjs": {
-      "sha256": "972d5b0591dddd86efd6f8c13991c40e1bc687a0da4d52b64be4538a42414a9d",
+      "sha256": "71fdcd14017a002903c43a6fdd1e9c3196599c161ff3a416bf31133a745eb048",
       "bytes": 9187
     },
     "numbervision/engine.mjs": {
@@ -134,11 +134,11 @@
       "bytes": 60811
     },
     "relational-high.mjs": {
-      "sha256": "72637260e6b760d6da039f99ab7a9bca2a15e6b74150c5b421acbf728b1f983a",
+      "sha256": "154d534af906e40590c1b74989da922f3b9dd46c9a40d07368a8d551b31a77df",
       "bytes": 23614
     },
     "relational.mjs": {
-      "sha256": "cb49f84f060be37d3d5f1db9fdd029233a3aa6cc8925d8cc378fd5b7aad78ba5",
+      "sha256": "3300cd2f4aa4c97cf81f4f10e1f7d88ce142a7c7b9248c3f198b3d6988e6b35e",
       "bytes": 19004
     },
     "suite-icon.svg": {
