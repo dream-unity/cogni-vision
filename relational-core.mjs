@@ -1,11 +1,11 @@
 /**
- * MazeVision v5 — Area-Free 12-Level Strategic-Relational Core & Levels 1–6.
+ * MazeVision v6 — Cyclic Area-Free 12-Level Strategic-Relational Core & Levels 1–6.
  *
  * Every level enforces the simultaneous triad without trivial "area box" busywork:
- *   1. Planning (multi-step trajectory synthesis across cyclic boards)
- *   2. Strategic Thinking (competing loops, hazards, cascading circuits, rhythmic
- *      tides, energy economics, 3D warp portals, rival pulses, currents, polarity
- *      inversions, coupled dual agents, reactive sentinels, and cross-mechanic laws)
+ *   1. Planning (multi-step trajectory synthesis across genuine cyclic multi-route boards)
+ *   2. Strategic Thinking (competing loops, tempting blocked shortcuts, cascading circuits,
+ *      rhythmic tides, energy economics, connected 3D warp portals, rival pulses, currents,
+ *      polarity inversions, coupled dual agents, reactive sentinels, and cross-mechanic laws)
  *   3. Relational Reasoning (exact zero-trust extraction from the displayed board)
  *
  * Every level exposes >= 1,600 mathematically distinct, zero-trust-verifiable patterns.
@@ -94,6 +94,21 @@ export function carvePath(cells, size, path) {
   for (let i = 1; i < path.length; i += 1) {
     openEdge(cells, size, path[i - 1], path[i]);
   }
+}
+
+/**
+ * Count undirected open corridor edges in the maze graph.
+ * On any connected component of V active cells, openEdges >= V guarantees at least one real cycle.
+ */
+export function countOpenEdges(cells, size) {
+  let count = 0;
+  for (let c = 0; c < size * size; c += 1) {
+    const col = c % size;
+    const row = Math.floor(c / size);
+    if (col + 1 < size && !cells[c].walls[1] && !cells[c + 1].walls[3]) count += 1;
+    if (row + 1 < size && !cells[c].walls[2] && !cells[c + size].walls[0]) count += 1;
+  }
+  return count;
 }
 
 /**
@@ -223,14 +238,15 @@ export function transformMaze(maze, { turns = 0, reflect = false } = {}) {
 }
 
 /**
- * Purely aesthetic N-tropy world & morphing manifold skin. Never enters pattern matching.
+ * N-tropy-caliber world & morphing manifold skin across 24 living worlds & 16 manifolds.
+ * Aesthetic skin never changes the strategic pattern signature.
  */
 export function buildWorldPresentation(level, seed, avoidTheme = null) {
   const rng = makeRng(`${seed}|world-skin`);
-  const kidWorlds = [0, 1, 5, 9, 13];
-  const kidManifolds = [0, 6];
-  const worldPool = level === 1 ? kidWorlds : Array.from({ length: 16 }, (_, i) => i);
-  const manifoldPool = level === 1 ? kidManifolds : Array.from({ length: 12 }, (_, i) => i);
+  const kidWorlds = [0, 1, 5, 9, 13, 18];
+  const kidManifolds = [0, 6, 14];
+  const worldPool = level === 1 ? kidWorlds : Array.from({ length: 24 }, (_, i) => i);
+  const manifoldPool = level === 1 ? kidManifolds : Array.from({ length: 16 }, (_, i) => i);
   let worldId = pick(worldPool, rng);
   let manifoldId = pick(manifoldPool, rng);
   if (avoidTheme && worldPool.length > 1 && worldId === avoidTheme.worldId) {
@@ -245,7 +261,7 @@ export function buildWorldPresentation(level, seed, avoidTheme = null) {
     wallStyle: level === 1 ? pick([0, 4, 8], rng) : Math.floor(rng() * 12),
     animVariant: Math.floor(rng() * 8),
     paletteShift: Math.round((rng() - 0.5) * 28),
-    morphAmplitude: level === 1 ? 0.14 : Math.min(0.95, 0.36 + level * 0.052),
+    morphAmplitude: level === 1 ? 0.18 : Math.min(0.95, 0.38 + level * 0.05),
     proceduralSeed: hashSeed(`${seed}|proc-manifold`),
   };
 }
@@ -260,21 +276,21 @@ export const LEVEL_RULES = Object.freeze([
     level: 1,
     id: 'bright-path',
     name: 'Bright Path',
-    short: 'Guide the Orb around the Ember. Compare the upright steps and winning trick.',
+    short: 'Guide the Explorer Orb past the Ember to the Rainbow Star. Compare steps and trick.',
     kidFriendly: true,
-    description: 'Guide the glowing Orb safely around the Ember to reach the Rainbow Goal! Remember the exact upright steps (up, down, left, right) and whether you used the Star Shortcut or Color Switch.',
+    description: 'Guide the friendly Explorer Orb safely around the hot Ember to reach the Rainbow Star! Watch out for tempting blocked shortcuts, and remember the exact upright steps (up, down, left, right) plus whether you used the Star Shortcut or Golden Key.',
     parts: Object.freeze([
       'The exact upright steps of the safe Orb path (up, down, left, right).',
-      'Whether the winning path uses the Star Shortcut or the Color Switch.',
+      'Whether the winning path uses the Star Shortcut or the Golden Key.',
     ]),
   }),
   Object.freeze({
     level: 2,
     id: 'switch-shortcut',
     name: 'Switch & Shortcut',
-    short: 'Decide if the Switch unlocks a faster route than the open Bypass loop.',
+    short: 'Weigh the Switch shortcut against a real competing open Bypass loop.',
     kidFriendly: false,
-    description: 'Two routes compete on a living cyclic grid: a glowing Switch-to-Gate shortcut or an open Bypass loop. Plan the fastest route and compare its turn shape (rotations and flips still match) plus which strategy won.',
+    description: 'Two real routes compete on a living cyclic manifold: a glowing Switch-to-Gate shortcut and an open Bypass loop. Plan the faster route and compare its turn shape (rotations and flips still match) plus which strategy won.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal winning route (rotation/mirror invariant).',
       'Whether the Switch Circuit or the Open Bypass wins.',
@@ -284,9 +300,9 @@ export const LEVEL_RULES = Object.freeze([
     level: 3,
     id: 'shifting-tides',
     name: 'Shifting Tides',
-    short: 'Time 2-beat pulsing Tide Gates and compare route shape plus beat strategy.',
+    short: 'Time 2-beat pulsing Tide Gates against a competing open loop.',
     kidFriendly: false,
-    description: 'Tide Gates pulse open on alternating steps (Even vs Odd beats). Plan a route that arrives in phase or beats the gate via bypass, and compare both the winning turn shape and the tide strategy.',
+    description: 'Tide Gates pulse open on alternating steps (Even vs Odd beats) while a competing cyclic loop offers an open detour. Plan whether arriving in phase beats the loop, and compare both the winning turn shape and the tide strategy.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal phase-legal route.',
       'Whether you cross an Even Tide, an Odd Tide, or Bypass the Tide Gate.',
@@ -296,9 +312,9 @@ export const LEVEL_RULES = Object.freeze([
     level: 4,
     id: 'cascading-circuits',
     name: 'Cascading Circuits',
-    short: 'Trace glowing Switch→Gate conduits to solve multi-switch causal chains.',
+    short: 'Trace glowing Switch→Gate conduits across competing cyclic circuits.',
     kidFriendly: false,
-    description: 'Two glowing switches and gates form live causal circuits. Follow the energy conduits to see whether you must chain both switches in order (S1→G1→S2→G2), trigger a direct single-switch shortcut, or bypass a decoy circuit.',
+    description: 'Competing switches and gates wire across cyclic corridors. Follow the live energy conduits to judge whether you must chain both switches in order (S1→G1→S2→G2), trigger a single short-circuit, or bypass decoy circuits on the open loop.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal circuit route.',
       'The winning causal strategy (Chain Unlock, Single Short-Circuit, or Circuit Bypass).',
@@ -308,9 +324,9 @@ export const LEVEL_RULES = Object.freeze([
     level: 5,
     id: 'energy-budget',
     name: 'Energy Budget',
-    short: 'Balance Golden Wells (+) and Drain Fields (−) so your charge survives to the Goal.',
+    short: 'Avoid lethal Drain traps and balance Golden Wells (+) across competing loops.',
     kidFriendly: false,
-    description: 'The shortest path can drain your charge to zero! Detour through Golden Energy Wells (+) when needed, and compare the optimal surviving turn shape plus the exact sequence of energy shifts collected.',
+    description: 'A tempting shorter corridor can drain your charge to zero! Weigh the lethal drain shortcut against Golden Energy Wells (+) and competing loops, then compare the optimal surviving turn shape plus the exact sequence of energy shifts collected.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal energy-legal route.',
       'The ordered sequence of Energy Wells (+) and Drains (−) along that route.',
@@ -320,9 +336,9 @@ export const LEVEL_RULES = Object.freeze([
     level: 6,
     id: 'portal-relay',
     name: 'Portal Relay',
-    short: 'Fold space across 3D Bezier Warp Portals when warping beats walking.',
+    short: 'Compare folding space via 3D Bezier Warp Portals against walking the long loop.',
     kidFriendly: false,
-    description: 'Paired Warp Portals arch above the morphing manifold to fold distant tiles together. Decide whether warping beats walking around the hazards, and compare the warp strategy plus pre-warp and post-warp leg shapes.',
+    description: 'Paired Warp Portals arch above the morphing manifold while a connected outer loop lets you walk. Decide whether warping genuinely beats walking around, and compare the warp strategy plus pre-warp and post-warp leg shapes.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal trajectory (split across the Warp jump if used).',
       'Whether a Warp Shortcut wins or Walking beats the trap Portal.',
@@ -332,9 +348,9 @@ export const LEVEL_RULES = Object.freeze([
     level: 7,
     id: 'rival-interception',
     name: 'Rival Interception',
-    short: 'Outmaneuver a pulsing Rival contesting the central choke-hub.',
+    short: 'Outmaneuver a pulsing Rival contesting a cyclic choke-hub.',
     kidFriendly: false,
-    description: 'An active Rival Pulse contests the core choke point on a live beat. Plan whether to race through on the Rival’s open beat, flank around its corridor, or trip a Lock-Out Switch to open the shielded bypass.',
+    description: 'An active Rival Pulse contests the central junction on a live beat while a flanking loop circles around it. Decide whether to race through on the Rival’s open beat, flank around its corridor, or trip a Lock-Out Switch to open the shielded bypass.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal interception maneuver.',
       'Your winning counter to the Rival Pulse (Beat-Rival, Flank-Around, or Lock-Out).',
@@ -346,7 +362,7 @@ export const LEVEL_RULES = Object.freeze([
     name: 'Phase Lock & Currents',
     short: 'Synchronize 3-beat Tide Gates with invertible directional Corridor Currents.',
     kidFriendly: false,
-    description: 'Three-beat Tide Gates cycle alongside flowing Corridor Currents that you cannot swim upstream against—unless you hit an Inverter Switch to flip the flow. Compare the trajectory shape, the 3-beat lock, and current strategy.',
+    description: 'Three-beat Tide Gates cycle alongside flowing Corridor Currents across a cyclic grid. Decide whether to ride a forward current or hit an Inverter Switch to flip the flow, and compare the trajectory shape, 3-beat lock, and current strategy.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal coupled trajectory.',
       'The exact 3-beat phase lock (Beat 0, 1, or 2) crossed at the gate.',
@@ -357,12 +373,12 @@ export const LEVEL_RULES = Object.freeze([
     level: 9,
     id: 'polarity-prism',
     name: 'Polarity Prism',
-    short: 'Trigger Cyan/Amber Prisms to invert walkable bridges and barriers globally.',
+    short: 'Trigger Jade/Amber Prisms to invert walkable bridges and barriers globally.',
     kidFriendly: false,
-    description: 'Every time you touch a rotating Polarity Prism, a chromatic shockwave flips all Cyan and Amber barriers across the entire manifold. Plan the exact flip plan (Single Flip, Double Flip, or Stay Blue) and compare the route shape.',
+    description: 'Every time you touch a rotating Polarity Prism, a chromatic shockwave flips all Jade and Amber barriers across the cyclic manifold. Weigh tempting detour Prisms against staying in phase, and compare the flip plan plus route shape.',
     parts: Object.freeze([
       'The dihedral turn shape of the optimal polarity-legal route.',
-      'The global inversion strategy (Single Flip, Double Flip, or Stay Blue).',
+      'The global inversion strategy (Single Flip, Double Flip, or Stay Jade).',
     ]),
   }),
   Object.freeze({
@@ -382,9 +398,9 @@ export const LEVEL_RULES = Object.freeze([
     level: 11,
     id: 'adversarial-sentinel',
     name: 'Adversarial Sentinel',
-    short: 'Read a reactive gliding Sentinel and execute a winning counter-play.',
+    short: 'Read a reactive gliding Sentinel across cyclic corridors and execute a counter-play.',
     kidFriendly: false,
-    description: 'A reactive Sentinel glides down its rail to seal the bridge as you approach. Strategize whether to Tempo-Rush past the bridge first, trigger the Bait Sensor to reset it, or hit the Cut-Off Breaker to disable its rail.',
+    description: 'A reactive Sentinel glides down its rail to seal the bridge as you approach. Across competing routes, strategize whether to Tempo-Rush past the bridge first, trigger the Bait Sensor to reset it, or hit the Cut-Off Breaker to disable its rail.',
     parts: Object.freeze([
       'The dihedral turn shape of the winning counter-play maneuver.',
       'Your adversarial counter-play (Tempo-Rush, Feint & Bait, or Cut-Off Breaker).',
@@ -396,7 +412,7 @@ export const LEVEL_RULES = Object.freeze([
     name: 'Pure Isomorphism',
     short: 'Recognize identical deep strategic structures across completely different physical worlds.',
     kidFriendly: false,
-    description: 'Surface physics morph radically between trials—Cascading Switches, Energy Wells, Polarity Prisms, Invertible Currents, 3-Beat Tides, Warp Portals, and Reactive Sentinels—while instantiating the exact same abstract Constraint-Symmetry Class and macro turn skeleton.',
+    description: 'Surface physics morph radically between cyclic trials—Cascading Switches, Energy Wells, Polarity Prisms, Invertible Currents, 3-Beat Tides, Rival Pulses, and Reactive Sentinels—while instantiating the exact same abstract Constraint-Symmetry Class and macro turn skeleton.',
     parts: Object.freeze([
       'The abstract Constraint-Symmetry Class (Sequential Prerequisite, Global Inversion, Space-Time Synchrony, or Reactive Counter-Play).',
       'The reduced dihedral macro-turn skeleton across the morphing manifold.',
@@ -657,7 +673,7 @@ export function isGoalState(maze, state) {
 /**
  * Exact minimum-step state-space BFS solver shared by all 12 levels.
  */
-export function solveMazeStrategy(maze, maxStates = 14000) {
+export function solveMazeStrategy(maze, maxStates = 16000) {
   const m = maze.mechanics || {};
   const init = createInitialPlayState(maze);
   const maxPeriod = Math.max(
@@ -687,9 +703,8 @@ export function solveMazeStrategy(maze, maxStates = 14000) {
         finalState: state,
       };
     }
-    if (state.step >= 32) continue;
+    if (state.step >= 34) continue;
 
-    // 4 compass directions
     for (let d = 0; d < 4; d += 1) {
       const next = applyPlayStep(maze, state, d, false);
       if (!next) continue;
@@ -704,7 +719,6 @@ export function solveMazeStrategy(maze, maxStates = 14000) {
       });
     }
 
-    // Optional warp jump if standing on a portal
     if (m.portals && m.portals.some(p => p.a === state.cell || p.b === state.cell)) {
       const next = applyPlayStep(maze, state, 0, true);
       if (next) {
@@ -725,13 +739,12 @@ export function solveMazeStrategy(maze, maxStates = 14000) {
 }
 
 // ============================================================================
-// PATH ENUMERATION HELPERS (Fast deterministic generation of >1,600+ per level)
+// PATH ENUMERATION & TRUE CYCLIC TOPOLOGY BUILDERS
 // ============================================================================
 
 export function enumerateUprightPaths5x5(minLen = 4, maxLen = 6, cap = 1200) {
   const size = 5;
   const byCompass = new Map();
-  // Try multiple starting cells so every upright shape that fits in 5x5 is found
   const starts = [12, 6, 8, 16, 18, 0, 4, 20, 24, 2, 10, 14, 22];
   for (const start of starts) {
     if (byCompass.size >= cap) break;
@@ -780,7 +793,6 @@ export function enumerateDihedralPaths(size, minLen, maxLen, cap = 900) {
       }
       if (depth === maxLen) return;
       const order = [0, 1, 2, 3];
-      // Deterministic light shuffle for rich geometric diversity
       const shift = Math.floor(rng() * 4);
       for (let k = 0; k < 4; k += 1) {
         const d = order[(k + shift) % 4];
@@ -800,21 +812,214 @@ export function enumerateDihedralPaths(size, minLen, maxLen, cap = 900) {
 }
 
 /**
- * Carve scenic non-shortcut decoy branches & optional longer competing loop
- * strictly using unused cells so the primary optimal path is NEVER shortened!
+ * Find a simple grid path from startCell to endCell whose interior cells are strictly
+ * disjoint from `forbidden`, with edge count in [minEdges, maxEdges].
+ */
+export function findDisjointDetour(size, startCell, endCell, forbidden, minEdges, maxEdges, rng, nodeBudget = 240) {
+  const visited = new Uint8Array(size * size);
+  const stack = [startCell];
+  let stepsTried = 0;
+  let result = null;
+
+  const dfs = (cell, depth) => {
+    if (result || stepsTried >= nodeBudget) return;
+    stepsTried += 1;
+
+    const remMin = manhattan(size, cell, endCell);
+    if (depth + remMin > maxEdges) return;
+
+    const order = [0, 1, 2, 3];
+    const shift = Math.floor(rng() * 4);
+    for (let k = 0; k < 4; k += 1) {
+      const d = order[(k + shift) % 4];
+      const nxt = gridNext(size, cell, d);
+      if (nxt === null) continue;
+      if (nxt === endCell) {
+        const edgeCount = depth + 1;
+        if (edgeCount >= minEdges && edgeCount <= maxEdges) {
+          result = [...stack, endCell];
+          return;
+        }
+        continue;
+      }
+      if (depth + 1 >= maxEdges) continue;
+      if (visited[nxt] || forbidden.has(nxt)) continue;
+      visited[nxt] = 1;
+      stack.push(nxt);
+      dfs(nxt, depth + 1);
+      stack.pop();
+      visited[nxt] = 0;
+      if (result || stepsTried >= nodeBudget) return;
+    }
+  };
+
+  dfs(startCell, 0);
+  return result;
+}
+
+/**
+ * Carve a genuinely LONGER competing cyclic bypass connecting mainPath[a] to mainPath[b].
+ * Because detourEdges >= (b - a) + 2, it creates a real cycle (cyclomatic complexity += 1)
+ * while NEVER shortening the optimal mainPath!
+ */
+export function carveLongerBypass(cells, size, mainPath, used, rng, {
+  minSpan = 2,
+  minExtraEdges = 2,
+  maxDetourEdges = 12,
+  preferWide = true,
+} = {}) {
+  const candidates = [];
+  for (let a = 0; a < mainPath.length - 1; a += 1) {
+    for (let b = a + minSpan; b < mainPath.length; b += 1) {
+      candidates.push([a, b]);
+    }
+  }
+  if (preferWide) {
+    // Prefer wide spans spanning switches/gates/chokepoints so bypass genuinely competes with the primary route
+    candidates.sort((p1, p2) => {
+      const s1 = p1[1] - p1[0];
+      const s2 = p2[1] - p2[0];
+      if (s2 !== s1) return s2 - s1;
+      return rng() - 0.5;
+    });
+  } else {
+    for (let i = candidates.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+  }
+
+  for (let i = 0; i < Math.min(candidates.length, 22); i += 1) {
+    const [a, b] = candidates[i];
+    const span = b - a;
+    const minEdges = span + minExtraEdges;
+    const maxEdges = Math.min(maxDetourEdges, minEdges + 4);
+    if (minEdges > maxEdges) continue;
+    const detour = findDisjointDetour(size, mainPath[a], mainPath[b], used, minEdges, maxEdges, rng, 220);
+    if (detour && detour.length >= 4) {
+      carvePath(cells, size, detour);
+      const interior = detour.slice(1, -1);
+      for (const c of interior) used.add(c);
+      return {
+        startIdx: a,
+        endIdx: b,
+        path: detour,
+        interior,
+        extraSteps: (detour.length - 1) - span,
+      };
+    }
+  }
+
+  // Fallback: guarantee cyclicity via an adjacent-step 2x2 U-loop (+2 steps)
+  for (let a = 0; a < mainPath.length - 1; a += 1) {
+    const detour = findDisjointDetour(size, mainPath[a], mainPath[a + 1], used, 3, 5, rng, 140);
+    if (detour && detour.length >= 4) {
+      carvePath(cells, size, detour);
+      const interior = detour.slice(1, -1);
+      for (const c of interior) used.add(c);
+      return {
+        startIdx: a,
+        endIdx: a + 1,
+        path: detour,
+        interior,
+        extraSteps: (detour.length - 1) - 1,
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * Carve a tempting SHORTER bridge across mainPath[a]..mainPath[b] (b - a >= 3),
+ * and return its interior cells so the caller can seal it with an Ember, lethal -4 Drain,
+ * or blocking hazard. Creates a real geometric greedy trap without altering optimal solution!
+ */
+export function carveBlockedShortcut(cells, size, mainPath, used, rng) {
+  const candidates = [];
+  for (let a = 0; a < mainPath.length - 3; a += 1) {
+    for (let b = a + 3; b < mainPath.length; b += 1) {
+      const dist = manhattan(size, mainPath[a], mainPath[b]);
+      if (dist >= 2 && dist < (b - a)) {
+        candidates.push([a, b, dist]);
+      }
+    }
+  }
+  candidates.sort((p1, p2) => ((p2[1] - p2[0]) - p2[2]) - ((p1[1] - p1[0]) - p1[2]));
+
+  for (let i = 0; i < Math.min(candidates.length, 16); i += 1) {
+    const [a, b, dist] = candidates[i];
+    const span = b - a;
+    const maxEdges = Math.min(span - 1, dist + 2);
+    if (maxEdges < 2) continue;
+    const bridge = findDisjointDetour(size, mainPath[a], mainPath[b], used, 2, maxEdges, rng, 160);
+    if (bridge && bridge.length >= 3 && (bridge.length - 1) < span) {
+      carvePath(cells, size, bridge);
+      const interior = bridge.slice(1, -1);
+      for (const c of interior) used.add(c);
+      return {
+        startIdx: a,
+        endIdx: b,
+        path: bridge,
+        interior,
+        trapCell: interior[Math.floor(interior.length / 2)],
+        savedSteps: span - (bridge.length - 1),
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * Carve genuine competing cyclic routes, optional greedy-trap shortcuts, scenic hazards,
+ * and connected unused cells strictly preserving the primary optimal path.
  */
 export function addScenicContext(cells, size, mainPath, rng, {
   avoidCells = new Set(),
   wantBypassLoop = false,
+  wantSecondLoop = false,
+  wantTrapShortcut = false,
+  trapKind = 'ember',
   hazardCount = 1,
+  minSpan = 2,
 } = {}) {
   const used = new Set([...mainPath, ...avoidCells]);
   const allCells = Array.from({ length: size * size }, (_, i) => i);
-  const unused = allCells.filter(c => !used.has(c));
   const hazards = [];
+  const loops = [];
+  let trapShortcut = null;
 
-  // Place visible Ember / Hazard cells attached to the main path as dead-end danger branches
-  for (let h = 0; h < hazardCount; h += 1) {
+  // 1. Optional tempting shorter greedy-trap bridge (sealed by Ember or lethal Drain)
+  if (wantTrapShortcut) {
+    trapShortcut = carveBlockedShortcut(cells, size, mainPath, used, rng);
+    if (trapShortcut && trapKind === 'ember') {
+      hazards.push({ cell: trapShortcut.trapCell, kind: 'ember' });
+    }
+  }
+
+  // 2. Real competing cyclic bypass loop(s) — strictly longer than mainPath span!
+  if (wantBypassLoop) {
+    const loop1 = carveLongerBypass(cells, size, mainPath, used, rng, {
+      minSpan,
+      minExtraEdges: 2,
+      maxDetourEdges: size >= 7 ? 13 : 11,
+      preferWide: true,
+    });
+    if (loop1) loops.push(loop1);
+
+    if (wantSecondLoop) {
+      const loop2 = carveLongerBypass(cells, size, mainPath, used, rng, {
+        minSpan: 1,
+        minExtraEdges: 2,
+        maxDetourEdges: 9,
+        preferWide: false,
+      });
+      if (loop2) loops.push(loop2);
+    }
+  }
+
+  // 3. Place additional visible Ember hazard(s) off mainPath if needed
+  const remainingHazards = Math.max(0, hazardCount - hazards.length);
+  for (let h = 0; h < remainingHazards; h += 1) {
     const candidates = [];
     for (let i = 1; i < mainPath.length - 1; i += 1) {
       const c = mainPath[i];
@@ -831,28 +1036,7 @@ export function addScenicContext(cells, size, mainPath, rng, {
     }
   }
 
-  // Optionally attach a longer scenic side corridor (dead-end or non-shortcut)
-  if (wantBypassLoop) {
-    const remaining = allCells.filter(c => !used.has(c));
-    for (let tries = 0; tries < 8 && remaining.length; tries += 1) {
-      const anchor = mainPath[pickInt(0, mainPath.length - 2, rng)];
-      const nbs = [0, 1, 2, 3].map(d => gridNext(size, anchor, d)).filter(n => n !== null && !used.has(n));
-      if (!nbs.length) continue;
-      let cur = pick(nbs, rng);
-      openEdge(cells, size, anchor, cur);
-      used.add(cur);
-      for (let step = 0; step < 3; step += 1) {
-        const nexts = [0, 1, 2, 3].map(d => gridNext(size, cur, d)).filter(n => n !== null && !used.has(n));
-        if (!nexts.length) break;
-        const nxt = pick(nexts, rng);
-        openEdge(cells, size, cur, nxt);
-        used.add(nxt);
-        cur = nxt;
-      }
-    }
-  }
-
-  // Connect remaining unused tiles as harmless dead-end scenery off already-open non-goal cells
+  // 4. Connect remaining unused tiles as scenic branches off already-open non-goal/non-hazard cells
   let progress = true;
   while (progress) {
     progress = false;
@@ -869,7 +1053,34 @@ export function addScenicContext(cells, size, mainPath, rng, {
     }
   }
 
-  return { hazards, activeCells: [...used].sort((a, b) => a - b) };
+  // 5. Ultimate cyclicity guarantee when wantBypassLoop is requested:
+  // If every mainPath pair was somehow boxed in, open one safe loop edge between two adjacent non-mainPath cells
+  if (wantBypassLoop && countOpenEdges(cells, size) < used.size) {
+    const mainSet = new Set(mainPath);
+    const hazardSet = new Set(hazards.map(h => h.cell));
+    const extras = [...used].filter(c => !mainSet.has(c) && !hazardSet.has(c));
+    let opened = false;
+    for (let i = 0; i < extras.length && !opened; i += 1) {
+      const a = extras[i];
+      for (let d = 0; d < 4; d += 1) {
+        const b = gridNext(size, a, d);
+        if (b !== null && !mainSet.has(b) && !hazardSet.has(b) && used.has(b) && cells[a].walls[d]) {
+          openEdge(cells, size, a, b);
+          loops.push({ startIdx: 0, endIdx: 0, path: [a, b], interior: [a, b], extraSteps: 2 });
+          opened = true;
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    hazards,
+    loops,
+    bypassLoop: loops[0] || null,
+    trapShortcut,
+    activeCells: [...used].sort((a, b) => a - b),
+  };
 }
 
 export function applyRandomDihedral(maze, rng, allowTransform = true) {
@@ -908,7 +1119,6 @@ export const L3_PATTERNS = Object.freeze(
   ]),
 );
 
-// Level 4: Cascading Circuits (2 switches + 2 gates — ZERO arbitrary areas!)
 export const L4_PATTERNS = Object.freeze(
   RAW_6X6_PATHS.slice(0, 650).flatMap(entry => [
     Object.freeze({ level: 4, shape: entry.shape, path: entry.path, circuitStrategy: 'chain-unlock' }),
@@ -917,7 +1127,6 @@ export const L4_PATTERNS = Object.freeze(
   ]),
 );
 
-// Level 5: Energy Budget
 const L5_BUDGETS = Object.freeze(['+2,-2', '+2,+2,-2', '+2,-2,+2']);
 export const L5_PATTERNS = Object.freeze(
   RAW_6X6_PATHS.slice(0, 620).flatMap(entry => L5_BUDGETS.map(budget => (
@@ -925,19 +1134,16 @@ export const L5_PATTERNS = Object.freeze(
   ))),
 );
 
-// Level 6: Portal Relay (Genuine non-adjacent warp portals with 3D Bezier plasma arcs!)
 function buildL6Catalog() {
   const size = 6;
   const legs = enumerateDihedralPaths(size, 2, 5, 72);
   const out = [];
   const seen = new Set();
 
-  // Portal-shortcut patterns: 2 disjoint non-adjacent legs joined by a warp portal
   for (let i = 0; i < legs.length && out.length < 1100; i += 1) {
     for (let j = 0; j < legs.length && out.length < 1100; j += 1) {
       const a = legs[i];
       const b = legs[j];
-      // Shift leg2 into opposite corner of 6x6 so legs are strictly disjoint & portal endpoints >= 2 apart
       const shiftedB = b.path.map(c => (size - 1 - Math.floor(c / size)) * size + (size - 1 - (c % size)));
       const setA = new Set(a.path);
       if (shiftedB.some(c => setA.has(c))) continue;
@@ -957,7 +1163,6 @@ function buildL6Catalog() {
     }
   }
 
-  // Walk-beats-portal patterns: walking directly beats a trap portal
   for (const entry of RAW_6X6_PATHS.slice(0, 650)) {
     if (seen.has(`w:${entry.shape}`)) continue;
     seen.add(`w:${entry.shape}`);
@@ -972,7 +1177,7 @@ function buildL6Catalog() {
 }
 export const L6_PATTERNS = buildL6Catalog();
 
-// --- LEVEL 1 BUILDER & EXTRACTOR (Age 5+ strictly upright) ---
+// --- LEVEL 1 BUILDER & EXTRACTOR (Age 5+ strictly upright, concrete Ember-trap shortcut!) ---
 
 export function buildLevel1Maze(spec, seed, sourceMaze = null) {
   const size = 5;
@@ -981,6 +1186,8 @@ export function buildLevel1Maze(spec, seed, sourceMaze = null) {
   carvePath(cells, size, spec.path);
   const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: false,
+    wantTrapShortcut: true,
+    trapKind: 'ember',
     hazardCount: 1,
   });
 
@@ -1025,30 +1232,43 @@ export function extractLevel1(maze) {
   };
 }
 
-// --- LEVEL 2 BUILDER & EXTRACTOR (Switch & Shortcut) ---
+// --- LEVEL 2 BUILDER & EXTRACTOR (Switch & Shortcut — Real Competing Cyclic Loop!) ---
 
 export function buildLevel2Maze(spec, seed, sourceMaze = null) {
   const size = 6;
   const rng = makeRng(`${seed}|L2`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
     hazardCount: 1,
+    minSpan: 3,
   });
 
   const mechanics = { hazards, switches: [], gates: [] };
+  const loopInterior = (bypassLoop?.interior || []).filter(c => !hazards.some(h => h.cell === c));
+  const offCells = [
+    ...loopInterior,
+    ...activeCells.filter(c => !spec.path.includes(c) && !loopInterior.includes(c) && !hazards.some(h => h.cell === c)),
+  ];
+
   if (spec.strategy === 'switch') {
-    const swCell = spec.path[1];
-    const gateCell = spec.path[spec.path.length - 2];
+    // Switch & Gate sit inside the span bypassed by the open competing loop whenever possible
+    const sIdx = bypassLoop && bypassLoop.endIdx - bypassLoop.startIdx >= 2
+      ? Math.max(1, Math.min(spec.path.length - 3, bypassLoop.startIdx + 1))
+      : 1;
+    const gIdx = bypassLoop && bypassLoop.endIdx - bypassLoop.startIdx >= 2
+      ? Math.max(sIdx + 1, Math.min(spec.path.length - 2, bypassLoop.endIdx - 1))
+      : spec.path.length - 2;
+    const swCell = spec.path[sIdx];
+    const gateCell = spec.path[gIdx];
     mechanics.switches.push({ cell: swCell, gateCells: [gateCell] });
     mechanics.gates.push({ cell: gateCell, openOnSwitch: 0 });
   } else {
-    // Place decoy switch/gate off the optimal route so Bypass wins cleanly
-    const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
+    // Open Bypass wins while a tempting Switch->Gate circuit sits directly on the competing cyclic loop!
     if (offCells.length >= 2) {
-      mechanics.switches.push({ cell: offCells[0], gateCells: [offCells[1]] });
-      mechanics.gates.push({ cell: offCells[1], openOnSwitch: 0 });
+      mechanics.switches.push({ cell: offCells[0], gateCells: [offCells[offCells.length - 1 === 0 ? 1 : Math.min(offCells.length - 1, Math.max(1, loopInterior.length - 1))]] });
+      mechanics.gates.push({ cell: mechanics.switches[0].gateCells[0], openOnSwitch: 0 });
     }
   }
 
@@ -1083,30 +1303,35 @@ export function extractLevel2(maze) {
   };
 }
 
-// --- LEVEL 3 BUILDER & EXTRACTOR (Shifting Tides) ---
+// --- LEVEL 3 BUILDER & EXTRACTOR (Shifting Tides — Competing Open Loop vs Rhythmic Tide Gate!) ---
 
 export function buildLevel3Maze(spec, seed, sourceMaze = null) {
   const size = 6;
   const rng = makeRng(`${seed}|L3`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
     hazardCount: 1,
+    minSpan: 2,
   });
 
   const mechanics = { hazards, switches: [], gates: [] };
+  const loopInterior = (bypassLoop?.interior || []).filter(c => !hazards.some(h => h.cell === c));
+  const offCells = [
+    ...loopInterior,
+    ...activeCells.filter(c => !spec.path.includes(c) && !loopInterior.includes(c) && !hazards.some(h => h.cell === c)),
+  ];
+
   if (spec.tideStrategy === 'even-gate') {
     const idx = 2; // step 2 is even
     mechanics.gates.push({ cell: spec.path[idx], period: 2, openPhases: [0] });
   } else if (spec.tideStrategy === 'odd-gate') {
     const idx = 3; // step 3 is odd
     mechanics.gates.push({ cell: spec.path[idx], period: 2, openPhases: [1] });
-  } else {
-    const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
-    if (offCells.length) {
-      mechanics.gates.push({ cell: offCells[0], period: 2, openPhases: [0] });
-    }
+  } else if (offCells.length) {
+    // Tide gate sits right on the competing cyclic loop so the open bypass beats it
+    mechanics.gates.push({ cell: offCells[Math.floor(loopInterior.length / 2)] ?? offCells[0], period: 2, openPhases: [0] });
   }
 
   const base = {
@@ -1141,23 +1366,28 @@ export function extractLevel3(maze) {
   };
 }
 
-// --- LEVEL 4 BUILDER & EXTRACTOR (Cascading Circuits — ZERO arbitrary areas!) ---
+// --- LEVEL 4 BUILDER & EXTRACTOR (Cascading Circuits — Dual Competing Cyclic Loops!) ---
 
 export function buildLevel4Maze(spec, seed, sourceMaze = null) {
   const size = 6;
   const rng = makeRng(`${seed}|L4`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantSecondLoop: true,
     hazardCount: 1,
+    minSpan: 3,
   });
 
   const mechanics = { hazards, switches: [], gates: [] };
-  const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
+  const loopInterior = (bypassLoop?.interior || []).filter(c => !hazards.some(h => h.cell === c));
+  const offCells = [
+    ...loopInterior,
+    ...activeCells.filter(c => !spec.path.includes(c) && !loopInterior.includes(c) && !hazards.some(h => h.cell === c)),
+  ];
 
   if (spec.circuitStrategy === 'chain-unlock') {
-    // Strict causal chain: S1 -> G1 -> S2 -> G2 along optimal path!
     const s1 = spec.path[1];
     const g1 = spec.path[2];
     const s2 = spec.path[3];
@@ -1171,7 +1401,6 @@ export function buildLevel4Maze(spec, seed, sourceMaze = null) {
       { cell: g2, openOnSwitch: 1 },
     );
   } else if (spec.circuitStrategy === 'short-circuit') {
-    // S1 directly opens G1 on the winning path; S2->G2 sits on a decoy branch
     const s1 = spec.path[1];
     const g1 = spec.path[spec.path.length - 2];
     mechanics.switches.push({ cell: s1, gateCells: [g1] });
@@ -1180,21 +1409,18 @@ export function buildLevel4Maze(spec, seed, sourceMaze = null) {
       mechanics.switches.push({ cell: offCells[0], gateCells: [offCells[1]] });
       mechanics.gates.push({ cell: offCells[1], openOnSwitch: 1 });
     }
-  } else {
-    // Bypass circuit: both glowing circuits sit off the optimal open bypass route
-    if (offCells.length >= 4) {
-      mechanics.switches.push(
-        { cell: offCells[0], gateCells: [offCells[1]] },
-        { cell: offCells[2], gateCells: [offCells[3]] },
-      );
-      mechanics.gates.push(
-        { cell: offCells[1], openOnSwitch: 0 },
-        { cell: offCells[3], openOnSwitch: 1 },
-      );
-    } else if (offCells.length >= 2) {
-      mechanics.switches.push({ cell: offCells[0], gateCells: [offCells[1]] });
-      mechanics.gates.push({ cell: offCells[1], openOnSwitch: 0 });
-    }
+  } else if (offCells.length >= 4) {
+    mechanics.switches.push(
+      { cell: offCells[0], gateCells: [offCells[1]] },
+      { cell: offCells[2], gateCells: [offCells[3]] },
+    );
+    mechanics.gates.push(
+      { cell: offCells[1], openOnSwitch: 0 },
+      { cell: offCells[3], openOnSwitch: 1 },
+    );
+  } else if (offCells.length >= 2) {
+    mechanics.switches.push({ cell: offCells[0], gateCells: [offCells[1]] });
+    mechanics.gates.push({ cell: offCells[1], openOnSwitch: 0 });
   }
 
   const base = {
@@ -1236,16 +1462,19 @@ export function extractLevel4(maze) {
   };
 }
 
-// --- LEVEL 5 BUILDER & EXTRACTOR (Energy Budget) ---
+// --- LEVEL 5 BUILDER & EXTRACTOR (Energy Budget — Lethal -4 Shorter Drain Trap + Cyclic Bypass!) ---
 
 export function buildLevel5Maze(spec, seed, sourceMaze = null) {
   const size = 6;
   const rng = makeRng(`${seed}|L5`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, trapShortcut, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantTrapShortcut: true,
+    trapKind: 'drain',
     hazardCount: 1,
+    minSpan: 2,
   });
 
   const deltas = spec.budget.split(',').map(Number);
@@ -1258,10 +1487,19 @@ export function buildLevel5Maze(spec, seed, sourceMaze = null) {
     energy.push({ cell: spec.path[stepPositions[idx]], delta });
   });
 
-  // Add a decoy drain off the path to heighten visual strategic tension
-  const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
-  if (offCells.length) {
-    energy.push({ cell: offCells[0], delta: -2 });
+  // Seal the geometrically shorter trap bridge with a lethal -6 Drain so greedy shortest-path dies!
+  if (trapShortcut) {
+    energy.push({ cell: trapShortcut.trapCell, delta: -6 });
+  } else {
+    // Place a tempting Drain directly on the competing cyclic loop
+    const loopInterior = (bypassLoop?.interior || []).filter(c => !hazards.some(h => h.cell === c));
+    const offCells = [
+      ...loopInterior,
+      ...activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c)),
+    ];
+    if (offCells.length) {
+      energy.push({ cell: offCells[0], delta: -3 });
+    }
   }
 
   const base = {
@@ -1301,7 +1539,7 @@ export function extractLevel5(maze) {
   };
 }
 
-// --- LEVEL 6 BUILDER & EXTRACTOR (Portal Relay — Non-adjacent 3D Bezier Warps) ---
+// --- LEVEL 6 BUILDER & EXTRACTOR (Portal Relay — Connected Longer Walking Bridge vs 3D Warp!) ---
 
 export function buildLevel6Maze(spec, seed, sourceMaze = null) {
   const size = 6;
@@ -1313,10 +1551,42 @@ export function buildLevel6Maze(spec, seed, sourceMaze = null) {
     carvePath(cells, size, spec.leg2);
     const pA = spec.leg1[spec.leg1.length - 1];
     const pB = spec.leg2[0];
-    // Keep leg1 and leg2 disconnected by walls so warping pA->pB is strictly required!
     const combined = [...spec.leg1, ...spec.leg2];
     const used = new Set(combined);
     const hazards = [];
+
+    // Carve a genuinely LONGER walkable bridge connecting leg1 to leg2 so players truly compare
+    // walking the outer corridor vs warping through the 3D Bezier Portal!
+    // Optimal warp cost = (leg1.length - 1) + 1 (warp) + (leg2.length - 1) = leg1.length + leg2.length - 1.
+    // A bridge from leg1[a] to leg2[b] of length L yields walk cost a + L + (leg2.length - 1 - b).
+    // We require a + L + (leg2.length - 1 - b) >= optimalWarp + 2 => L >= (leg1.length - a) + b + 2.
+    let bridgeCarved = false;
+    const bridgePairs = [];
+    for (let a = spec.leg1.length - 1; a >= 0; a -= 1) {
+      for (let b = 0; b < spec.leg2.length; b += 1) {
+        const minL = (spec.leg1.length - a) + b + 2;
+        if (minL <= 11) bridgePairs.push([a, b, minL]);
+      }
+    }
+    bridgePairs.sort((x, y) => x[2] - y[2]);
+    for (let i = 0; i < Math.min(bridgePairs.length, 16) && !bridgeCarved; i += 1) {
+      const [a, b, minL] = bridgePairs[i];
+      const bridge = findDisjointDetour(size, spec.leg1[a], spec.leg2[b], used, minL, Math.min(13, minL + 3), rng, 220);
+      if (bridge && bridge.length >= 3) {
+        carvePath(cells, size, bridge);
+        for (const c of bridge.slice(1, -1)) used.add(c);
+        bridgeCarved = true;
+      }
+    }
+
+    // Add a real cycle on leg1 or leg2 as well so the corridor network has true cyclicity
+    carveLongerBypass(cells, size, spec.leg1.length >= spec.leg2.length ? spec.leg1 : spec.leg2, used, rng, {
+      minSpan: 1,
+      minExtraEdges: 2,
+      maxDetourEdges: 7,
+      preferWide: false,
+    });
+
     // Attach a scenic Ember hazard off leg1[1] if free
     for (let d = 0; d < 4; d += 1) {
       const nb = gridNext(size, spec.leg1[1], d);
@@ -1327,6 +1597,29 @@ export function buildLevel6Maze(spec, seed, sourceMaze = null) {
         break;
       }
     }
+
+    // Connect remaining unused tiles cleanly without shortcutting leg1->leg2
+    const leg1Set = new Set(spec.leg1);
+    const leg2Set = new Set(spec.leg2);
+    const allCells = Array.from({ length: size * size }, (_, i) => i);
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (const u of allCells) {
+        if (used.has(u)) continue;
+        const nbs = [0, 1, 2, 3]
+          .map(d => gridNext(size, u, d))
+          .filter(n => n !== null && used.has(n) && n !== spec.leg2[spec.leg2.length - 1] && !hazards.some(h => h.cell === n));
+        if (nbs.length) {
+          openEdge(cells, size, pick(nbs, rng), u);
+          used.add(u);
+          progress = true;
+        }
+      }
+    }
+    void leg1Set;
+    void leg2Set;
+
     const base = {
       level: 6,
       size,
@@ -1347,13 +1640,18 @@ export function buildLevel6Maze(spec, seed, sourceMaze = null) {
     return applyRandomDihedral(base, rng, true);
   }
 
-  // walk-beats-portal: walking directly wins while a trap portal sits off-route
+  // walk-beats-portal: walking directly wins while a trap portal sits on the competing cyclic loop!
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
     hazardCount: 1,
+    minSpan: 2,
   });
-  const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
+  const loopInterior = (bypassLoop?.interior || []).filter(c => !hazards.some(h => h.cell === c));
+  const offCells = [
+    ...loopInterior,
+    ...activeCells.filter(c => !spec.path.includes(c) && !loopInterior.includes(c) && !hazards.some(h => h.cell === c)),
+  ];
   const portals = [];
   for (let i = 0; i < offCells.length && !portals.length; i += 1) {
     for (let j = i + 1; j < offCells.length; j += 1) {

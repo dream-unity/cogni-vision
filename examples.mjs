@@ -234,7 +234,7 @@ export function renderWorkedExamples(container, options = {}) {
     }
     routeLegend.textContent = state.showPaths
       ? (state.level === 1
-        ? 'Green shows the safe Orb path from IN to OUT. Watch for the Ember (!) and see whether the Star Shortcut (★) or Color Switch (S1) wins.'
+        ? 'Green shows the safe Orb path from IN to OUT. Watch for the Ember (!) and see whether the Star Shortcut (★) or Golden Key (S1) wins.'
         : state.level === 10
           ? 'Green shows Alpha’s route to α★; dashed magenta shows Beta’s coupled route to β★.'
           : 'Green shows the optimal winning route through the live mechanics. Dotted purple curves show Warp jumps.')

@@ -4,7 +4,7 @@
 
 import {
   MIN_LEVEL, MAX_LEVEL, LEVEL_RULES, getLevelRule, makeRng, pick,
-  DIRS, transformMaze as rawTransformMaze,
+  DIRS, transformMaze as rawTransformMaze, countOpenEdges,
   createInitialPlayState, applyPlayStep, isGoalState, solveMazeStrategy,
   L1_PATTERNS, L2_PATTERNS, L3_PATTERNS, L4_PATTERNS, L5_PATTERNS, L6_PATTERNS,
   buildLevel1Maze, buildLevel2Maze, buildLevel3Maze, buildLevel4Maze, buildLevel5Maze, buildLevel6Maze,
@@ -18,7 +18,7 @@ import {
 } from './relational-high.mjs?v=cv6';
 
 export {
-  MIN_LEVEL, MAX_LEVEL, LEVEL_RULES as LEVELS, getLevelRule,
+  MIN_LEVEL, MAX_LEVEL, LEVEL_RULES as LEVELS, getLevelRule, countOpenEdges,
   DIRS, createInitialPlayState, applyPlayStep, isGoalState, solveMazeStrategy,
 };
 
@@ -357,26 +357,26 @@ export function createPatternMaze({
 }
 
 const STRATEGY_LABELS = Object.freeze({
-  'star-shortcut': 'Star Shortcut (safe path around the Ember)',
-  'switch-unlock': 'Color Switch (opens the glowing gate)',
-  switch: 'Switch Circuit wins (faster than open bypass)',
-  bypass: 'Open Bypass wins (faster than taking the switch)',
+  'star-shortcut': 'Star Shortcut (safe path around the Flame Ember)',
+  'switch-unlock': 'Golden Key (opens the Color Door)',
+  switch: 'Switch Circuit wins (faster than competing open bypass)',
+  bypass: 'Open Bypass wins (faster than taking the competing switch)',
   'even-gate': 'Even-beat Tide Gate',
   'odd-gate': 'Odd-beat Tide Gate',
   'bypass-tide': 'Bypass around the Tide Gate',
   'chain-unlock': 'Causal Chain Unlock (S1 → G1 → S2 → G2)',
   'short-circuit': 'Single Short-Circuit (direct Switch → Goal Gate)',
   'bypass-circuit': 'Circuit Bypass (open corridor beats decoy switches)',
-  'portal-shortcut': 'Warp Portal Shortcut beats walking',
+  'portal-shortcut': 'Warp Portal Shortcut beats walking the outer loop',
   'walk-beats-portal': 'Walking beats the trap Portal',
   'beat-rival': 'Beat the Rival Pulse on its open window',
   'flank-around': 'Flank around the Rival Pulse',
   'lock-rival': 'Lock-Out Switch opens shielded bypass',
   'ride-forward': 'Ride the Corridor Current forward',
   'invert-current': 'Hit the Inverter Switch to reverse the Current',
-  'single-flip': 'Single Polarity Flip (Blue → Amber)',
-  'double-flip': 'Double Polarity Flip (Blue → Amber → Blue)',
-  'stay-blue': 'Stay Blue (skip the tempting Prism)',
+  'single-flip': 'Single Polarity Flip (Jade → Amber)',
+  'double-flip': 'Double Polarity Flip (Jade → Amber → Jade)',
+  'stay-blue': 'Stay Jade (skip the tempting Prism)',
   parallel: 'Parallel lockstep (same direction)',
   mirror: 'Mirror lockstep (flipped across axis)',
   inverse: 'Inverse lockstep (opposite directions)',

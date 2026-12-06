@@ -1,18 +1,17 @@
 /**
- * MazeVision v5 — Area-Free High-Order Strategic-Relational Levels 7–12.
+ * MazeVision v6 — Cyclic Area-Free High-Order Strategic-Relational Levels 7–12.
  *
- * Zero artificial area boxes or zone partitions: every single level scales
- * genuine cognitive depth through living animated strategic mechanics:
- *   - Level 7: Rival Interception (pulsing Rival choke-hub: Beat / Flank / Lock)
- *   - Level 8: Phase Lock & Currents (3-beat Tide Gates + invertible Corridor Currents)
- *   - Level 9: Polarity Prism (global Cyan/Amber barrier inversion)
- *   - Level 10: Dual Agents (Alpha & Beta harmonic lockstep: Parallel / Mirror / Inverse)
- *   - Level 11: Adversarial Sentinel (reactive rail automaton: Rush / Bait / Cut-Off)
- *   - Level 12: Pure Isomorphism (cross-mechanic structural isomorphism across physics)
+ * Every level places its living mechanics onto genuinely cyclic multi-route topologies:
+ *   - Level 7: Rival Interception (pulsing Rival choke-hub vs flanking cyclic corridor)
+ *   - Level 8: Phase Lock & Currents (3-beat Tide Gates + invertible Corridor Currents + loops)
+ *   - Level 9: Polarity Prism (global Jade/Amber barrier inversion across competing loops)
+ *   - Level 10: Dual Agents (Alpha & Beta harmonic lockstep with tactical chamber branches)
+ *   - Level 11: Adversarial Sentinel (reactive rail automaton across cyclic counter-routes)
+ *   - Level 12: Pure Isomorphism (cross-mechanic structural isomorphism on cyclic manifolds)
  */
 
 import {
-  OPP, makeRng, pick, gridNext, dirBetween, blankCells, openEdge, carvePath,
+  OPP, makeRng, gridNext, dirBetween, blankCells, openEdge, carvePath,
   dihedralStepShape, buildWorldPresentation, applyRandomDihedral,
   solveMazeStrategy, enumerateDihedralPaths, addScenicContext,
 } from './relational-core.mjs?v=cv6';
@@ -36,6 +35,15 @@ function dihedralDirSeq(dirs) {
 
 const RAW_7X7_PATHS = enumerateDihedralPaths(7, 7, 10, 760);
 
+function prioritizeLoopCells(bypassLoop, activeCells, mainPath, hazards) {
+  const hazardSet = new Set((hazards || []).map(h => h.cell));
+  const mainSet = new Set(mainPath);
+  const loopInterior = (bypassLoop?.interior || []).filter(c => !hazardSet.has(c) && !mainSet.has(c));
+  const loopSet = new Set(loopInterior);
+  const rest = activeCells.filter(c => !mainSet.has(c) && !hazardSet.has(c) && !loopSet.has(c));
+  return [...loopInterior, ...rest];
+}
+
 // ============================================================================
 // LEVEL 7: RIVAL INTERCEPTION (700 x 3 = 2,100 distinct verified patterns)
 // ============================================================================
@@ -53,18 +61,19 @@ export function buildLevel7Maze(spec, seed, sourceMaze = null) {
   const rng = makeRng(`${seed}|L7`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantSecondLoop: true,
     hazardCount: 1,
+    minSpan: 3,
   });
 
-  const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
+  const offCells = prioritizeLoopCells(bypassLoop, activeCells, spec.path, hazards);
   const switches = [];
   const gates = [];
 
   if (spec.rivalStrategy === 'beat-rival') {
     const midIdx = Math.floor(spec.path.length / 2);
-    // Safe on arrival step midIdx, lethal on opposite beat!
     hazards.push({ cell: spec.path[midIdx], kind: 'rival', period: 2, phase: (midIdx + 1) % 2 });
   } else if (spec.rivalStrategy === 'lock-rival') {
     const swCell = spec.path[1];
@@ -72,9 +81,9 @@ export function buildLevel7Maze(spec, seed, sourceMaze = null) {
     switches.push({ cell: swCell, gateCells: [gateCell] });
     gates.push({ cell: gateCell, openOnSwitch: 0 });
     if (offCells.length) hazards.push({ cell: offCells[0], kind: 'rival', period: 2, phase: 0 });
-  } else {
-    // flank-around: Rival pulses off the main flanking route
-    if (offCells.length) hazards.push({ cell: offCells[0], kind: 'rival', period: 2, phase: 0 });
+  } else if (offCells.length) {
+    // flank-around: Rival pulses right on the competing cyclic corridor while flanking loop wins!
+    hazards.push({ cell: offCells[0], kind: 'rival', period: 2, phase: 0 });
   }
 
   const base = {
@@ -128,17 +137,17 @@ export function buildLevel8Maze(spec, seed, sourceMaze = null) {
   const rng = makeRng(`${seed}|L8`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantSecondLoop: true,
     hazardCount: 1,
+    minSpan: 3,
   });
 
-  // Choose gate index along path whose step % 3 === spec.beat
   const gateIdx = spec.beat === 0 ? 3 : spec.beat === 1 ? 4 : 5;
   const gateCell = spec.path[gateIdx];
   const gates = [{ cell: gateCell, period: 3, openPhases: [spec.beat] }];
 
-  // Flowing corridor current on path[2] -> path[3]
   const curCell = spec.path[2];
   const forwardDir = dirBetween(size, spec.path[2], spec.path[3]);
   const currents = [];
@@ -146,8 +155,15 @@ export function buildLevel8Maze(spec, seed, sourceMaze = null) {
 
   if (spec.currentMode === 'ride-forward') {
     currents.push({ cell: curCell, dir: forwardDir });
+    // Place a competing current along the bypass loop so both cyclic branches feel alive
+    if (bypassLoop && bypassLoop.path.length >= 3) {
+      const bCur = bypassLoop.path[1];
+      const bDir = dirBetween(size, bypassLoop.path[1], bypassLoop.path[2]);
+      if (bDir >= 0 && !hazards.some(h => h.cell === bCur)) {
+        currents.push({ cell: bCur, dir: bDir });
+      }
+    }
   } else {
-    // Current flows upstream against path[2]->path[3]; Inverter Switch on path[1] flips it!
     currents.push({ cell: curCell, dir: OPP[forwardDir] });
     switches.push({ cell: spec.path[1], kind: 'invert-current', gateCells: [curCell] });
   }
@@ -202,28 +218,34 @@ export function buildLevel9Maze(spec, seed, sourceMaze = null) {
   const rng = makeRng(`${seed}|L9`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantSecondLoop: true,
     hazardCount: 1,
+    minSpan: 3,
   });
 
-  const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
+  const offCells = prioritizeLoopCells(bypassLoop, activeCells, spec.path, hazards);
   const prisms = [];
   const polarityBarriers = [];
 
   if (spec.polarityPlan === 'single-flip') {
     prisms.push({ cell: spec.path[1] });
     polarityBarriers.push({ cell: spec.path[spec.path.length - 2], blocksPolarity: 0 });
+    // Put a competing amber barrier on the cyclic bypass so both routes react globally on flip!
+    if (offCells.length) polarityBarriers.push({ cell: offCells[0], blocksPolarity: 1 });
   } else if (spec.polarityPlan === 'double-flip') {
     prisms.push({ cell: spec.path[1] }, { cell: spec.path[4] });
     polarityBarriers.push(
       { cell: spec.path[3], blocksPolarity: 0 },
       { cell: spec.path[spec.path.length - 2], blocksPolarity: 1 },
     );
+    if (offCells.length) polarityBarriers.push({ cell: offCells[0], blocksPolarity: 0 });
   } else {
-    // stay-blue: Amber barrier is passable while Blue; tempting decoy prism sits off-route
+    // stay-blue (Stay Jade): Amber barrier is passable in base polarity; decoy Prism sits right on the competing loop!
     polarityBarriers.push({ cell: spec.path[spec.path.length - 2], blocksPolarity: 1 });
     if (offCells.length) prisms.push({ cell: offCells[0] });
+    if (offCells.length >= 2) polarityBarriers.push({ cell: offCells[1], blocksPolarity: 0 });
   }
 
   const base = {
@@ -259,7 +281,7 @@ export function extractLevel9(maze) {
 }
 
 // ============================================================================
-// LEVEL 10: DUAL AGENTS (Alpha + Beta lockstep: 240 x 3 x 3 = 2,160 patterns)
+// LEVEL 10: DUAL AGENTS (Alpha + Beta lockstep: 250 x 3 x 3 = 2,250 patterns)
 // ============================================================================
 
 function enumerateStripPaths(cap = 260) {
@@ -325,14 +347,13 @@ function buildPartnerTrack(alphaDirs, coupling) {
   for (const d of alphaDirs) {
     const pd = coupling === 'parallel' ? d
       : coupling === 'inverse' ? OPP[d]
-        : (d === 1 || d === 3) ? OPP[d] : d; // mirrorX
+        : (d === 1 || d === 3) ? OPP[d] : d;
     x += DX[pd];
     y += DY[pd];
     pts.push([x, y]);
   }
   const minX = Math.min(...pts.map(p => p[0]));
   const minY = Math.min(...pts.map(p => p[1]));
-  // Place Beta cleanly in bottom 7x3 strip (rows 4..6)
   return pts.map(([px, py]) => (py - minY + 4) * size + (px - minX));
 }
 
@@ -351,6 +372,30 @@ export function buildLevel10Maze(spec, seed, sourceMaze = null) {
   carvePath(cells, size, alphaPath);
   carvePath(cells, size, betaPath);
 
+  const used = new Set([...alphaPath, ...betaPath]);
+
+  // Add tactical decoy dead-end branches in Alpha's top chamber (rows 0..2) and Beta's bottom chamber (rows 4..6)
+  // NEVER open off betaPath's final cell on stall-align so the wall-stall remains crisp!
+  const addChamberBranches = (path, rowMin, rowMax, forbidLast) => {
+    const limit = forbidLast ? path.length - 1 : path.length;
+    let added = 0;
+    for (let i = 1; i < limit && added < 3; i += 2) {
+      const c = path[i];
+      for (let d = 0; d < 4; d += 1) {
+        const nb = gridNext(size, c, d);
+        if (nb === null || used.has(nb)) continue;
+        const r = Math.floor(nb / size);
+        if (r < rowMin || r > rowMax) continue;
+        openEdge(cells, size, c, nb);
+        used.add(nb);
+        added += 1;
+        break;
+      }
+    }
+  };
+  addChamberBranches(alphaPath, 0, 2, true);
+  addChamberBranches(betaPath, 4, 6, true);
+
   const switches = [];
   const gates = [];
   if (spec.syncStrategy === 'relay-handoff') {
@@ -360,7 +405,7 @@ export function buildLevel10Maze(spec, seed, sourceMaze = null) {
     gates.push({ cell: gateCell, openOnSwitch: 0 });
   }
 
-  const activeCells = [...new Set([...alphaPath, ...betaPath])].sort((a, b) => a - b);
+  const activeCells = [...used].sort((a, b) => a - b);
 
   const base = {
     level: 10,
@@ -426,12 +471,14 @@ export function buildLevel11Maze(spec, seed, sourceMaze = null) {
   const rng = makeRng(`${seed}|L11`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantSecondLoop: true,
     hazardCount: 1,
+    minSpan: 3,
   });
 
-  const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
+  const offCells = prioritizeLoopCells(bypassLoop, activeCells, spec.path, hazards);
   const rail = offCells.slice(0, 3);
   const lockCell = spec.path[spec.path.length - 2];
 
@@ -486,7 +533,7 @@ export function extractLevel11(maze) {
 }
 
 // ============================================================================
-// LEVEL 12: PURE ISOMORPHISM (600 x 4 = 2,400 cross-mechanic patterns!)
+// LEVEL 12: PURE ISOMORPHISM (600 x 4 = 2,400 cyclic cross-mechanic patterns!)
 // ============================================================================
 
 const L12_CLASSES = Object.freeze([
@@ -507,55 +554,57 @@ export function buildLevel12Maze(spec, seed, sourceMaze = null) {
   const rng = makeRng(`${seed}|L12`);
   const cells = blankCells(size);
   carvePath(cells, size, spec.path);
-  const { hazards, activeCells } = addScenicContext(cells, size, spec.path, rng, {
+  const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantSecondLoop: true,
     hazardCount: 1,
+    minSpan: 3,
   });
 
-  // Deliberately flip the surface physics variant relative to sourceMaze on matches!
   const prevVariant = sourceMaze?.surfaceVariant;
   const variant = Number.isInteger(prevVariant) ? (prevVariant === 0 ? 1 : 0) : (rng() < 0.5 ? 0 : 1);
-  const offCells = activeCells.filter(c => !spec.path.includes(c) && !hazards.some(h => h.cell === c));
+  const offCells = prioritizeLoopCells(bypassLoop, activeCells, spec.path, hazards);
   const mechanics = { hazards, switches: [], gates: [] };
 
   if (spec.symmetryClass === 'sequential-gate') {
     if (variant === 0) {
-      // Realization A: Cascading Switch -> Gate
       const s1 = spec.path[1];
       const g1 = spec.path[spec.path.length - 2];
       mechanics.switches.push({ cell: s1, gateCells: [g1] });
       mechanics.gates.push({ cell: g1, openOnSwitch: 0 });
+      if (offCells.length >= 2) {
+        mechanics.switches.push({ cell: offCells[0], gateCells: [offCells[1]] });
+        mechanics.gates.push({ cell: offCells[1], openOnSwitch: 1 });
+      }
     } else {
-      // Realization B: Energy Well (+2) -> Drain (-2)
       mechanics.initialEnergy = 2;
       mechanics.energy = [
         { cell: spec.path[1], delta: 2 },
         { cell: spec.path[spec.path.length - 2], delta: -2 },
       ];
+      if (offCells.length) {
+        mechanics.energy.push({ cell: offCells[0], delta: -3 });
+      }
     }
   } else if (spec.symmetryClass === 'cyclic-inversion') {
     if (variant === 0) {
-      // Realization A: Polarity Prism + Blue Barrier
       mechanics.prisms = [{ cell: spec.path[1] }];
       mechanics.polarityBarriers = [{ cell: spec.path[spec.path.length - 2], blocksPolarity: 0 }];
+      if (offCells.length) mechanics.polarityBarriers.push({ cell: offCells[0], blocksPolarity: 1 });
     } else {
-      // Realization B: Inverter Switch + Opposing Corridor Current
       const fwd = dirBetween(size, spec.path[2], spec.path[3]);
       mechanics.currents = [{ cell: spec.path[2], dir: OPP[fwd] }];
       mechanics.switches.push({ cell: spec.path[1], kind: 'invert-current', gateCells: [spec.path[2]] });
     }
   } else if (spec.symmetryClass === 'coupled-synchrony') {
     if (variant === 0) {
-      // Realization A: 3-Beat Tide Gate on step 3
       mechanics.gates.push({ cell: spec.path[3], period: 3, openPhases: [0] });
     } else {
-      // Realization B: Pulsing Rival Window on step 3 + Forward Current on step 2
       const fwd = dirBetween(size, spec.path[2], spec.path[3]);
       mechanics.currents = [{ cell: spec.path[2], dir: fwd }];
-      mechanics.hazards.push({ cell: spec.path[3], kind: 'rival', period: 2, phase: 0 }); // safe on odd step 3
+      mechanics.hazards.push({ cell: spec.path[3], kind: 'rival', period: 2, phase: 0 });
     }
   } else {
-    // reactive-counter: Sentinel Feint-Bait (A) vs Sentinel Cut-Off Breaker (B)
     const rail = offCells.length >= 3 ? offCells.slice(0, 3) : [offCells[0] ?? 0, offCells[1] ?? 1, offCells[2] ?? 2];
     mechanics.sentinel = {
       start: rail[0],

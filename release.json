@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/dream-unity/cogni-vision",
-  "sourceCommit": "9b4d6bcfb014aac77cec4f9d53449866d6da471a",
+  "sourceCommit": "8550bcf159e1e0a481d8bba74bc48d179b702bc4",
   "mountPath": "/cognivision/",
   "routes": [
     "/cognivision/",
@@ -30,16 +30,16 @@
       "bytes": 12642
     },
     "examples.mjs": {
-      "sha256": "07f56adbf79a7d9d380681b1fbb2c92972112ef56877d6daafb923660dc81e63",
-      "bytes": 11385
+      "sha256": "e67ded85786d2441fac9f4537deec8369dfbce95b85ba5c29e614bd0e5daef96",
+      "bytes": 11383
     },
     "game.css": {
-      "sha256": "d9458af7c090d7727716325bbbe51458eede9a259c3b6d13a07aaa6a449aaece",
-      "bytes": 23594
+      "sha256": "a302a3dd53a9ba762b7f8021214a77c08f0d2a26b235896e44e4d124aca94192",
+      "bytes": 26472
     },
     "game.mjs": {
-      "sha256": "ff1fca838d0af1d31a6593a84cc1b43ba432e86ebd3b1d5aa988a8aea40ff3d0",
-      "bytes": 40308
+      "sha256": "b715d8378cb03be71fcfba196d4ee44db49a4c68dd708da4fc92ff8e831df730",
+      "bytes": 41570
     },
     "icon.svg": {
       "sha256": "e76c91dc8c1561247f5e59744ecce0a11f8dc1cbcbbf545d9f2f8b2b44f1f40d",
@@ -50,16 +50,16 @@
       "bytes": 4630
     },
     "maze-stage.mjs": {
-      "sha256": "0d0d540e7f6051eb265bdda6595f9fc39000e613c8c431e550a51e8919c01ca1",
-      "bytes": 47740
+      "sha256": "88193ddc845deb8d1dabff284100e609c82ca4d0f7c51991050eebb2c45b0e4c",
+      "bytes": 57712
     },
     "maze-worlds.mjs": {
-      "sha256": "8c8d9e26c6600c59c23f811bf837b07a01472ca51e2e0980f4d63ac7b9310c99",
-      "bytes": 18504
+      "sha256": "6489463a51a59ba1959c2224a8854575381b613128018568d4abca50e7ea262f",
+      "bytes": 25889
     },
     "mazevision/index.html": {
-      "sha256": "a74b8ac0d1a22f8ee429f2d11cb2112820fef4d67be659fde463c93f3652ce52",
-      "bytes": 19796
+      "sha256": "b5a0f4c348509837c9717a8c56386118e8d7f2c0e8a5343a2d1cfff8172d979e",
+      "bytes": 20378
     },
     "mazevision/learn-level-1.png": {
       "sha256": "43044f87cb67abff1cc5bd086d36c72afb45f1bdd8818754dca1ca3cc62b6618",
@@ -130,16 +130,16 @@
       "bytes": 2128
     },
     "relational-core.mjs": {
-      "sha256": "32bd709fde99b711d0e9fe900213c151cb2a437bdfd902e4dad7b3603bbef1b6",
-      "bytes": 50048
+      "sha256": "5088dfbb05170838e2aaf57ca3b93aa982dfc88d499aeb9e1ee7c3bcf1dd21ed",
+      "bytes": 60811
     },
     "relational-high.mjs": {
-      "sha256": "415385cac908fecac6e92a88044f4cf20eb24633f804a194c372a0a6f50a3667",
-      "bytes": 21749
+      "sha256": "72637260e6b760d6da039f99ab7a9bca2a15e6b74150c5b421acbf728b1f983a",
+      "bytes": 23614
     },
     "relational.mjs": {
-      "sha256": "40ec27085224971719dba49cc52b3a823fa3cbba8c0e561355bd6afb256e5ae6",
-      "bytes": 18935
+      "sha256": "cb49f84f060be37d3d5f1db9fdd029233a3aa6cc8925d8cc378fd5b7aad78ba5",
+      "bytes": 19004
     },
     "suite-icon.svg": {
       "sha256": "8345f1d3757c4fde4187ad7d4346048bb5610be40c961ce341a9aaa857bbce02",

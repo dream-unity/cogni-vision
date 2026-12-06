@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070b14">
+  <meta name="theme-color" content="#110d0a">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="MazeVision combines living 3D morphing mazes, tactical route planning, and relational N-back memory across 12 escalating levels.">
+  <meta name="description" content="MazeVision combines living 3D extruded morphing mazes, cyclic tactical route planning, and relational N-back memory across 12 escalating levels.">
   <title>MazeVision · CogniVision · Philosophy of Intelligence</title>
   <link rel="icon" type="image/svg+xml" href="../icon.svg">
   <link rel="stylesheet" href="../game.css?v=cv6">
@@ -37,12 +37,12 @@
     <main id="setup-view" class="setup-view">
       <section class="setup-hero">
         <div>
-          <p class="eyebrow">Stage 1 · Living Strategic N-Back</p>
+          <p class="eyebrow">Stage 1 · Cyclic Living Strategic N-Back</p>
           <h2>Plan the winning strategy. Recognise it N mazes later.</h2>
-          <p class="hero-copy">Every maze lives on an animated morphing manifold with switches, tide gates, warp portals, energy wells, polarities, and rival mechanics. Solve each board’s optimal strategy, remember the relational pattern, and signal whenever a new world matches N mazes back.</p>
+          <p class="hero-copy">Every board rises off a living 3D extruded manifold with competing cyclic routes, tempting blocked traps, glowing switches, iris tide gates, elevated warp portals, energy wells, polarities, and reactive sentinels. Solve each world’s optimal strategy, encode the relational pattern, and signal whenever a new board matches N mazes back.</p>
         </div>
         <div class="setup-cta">
-          <button id="start-session" class="primary-button" type="button">Start session</button>
+          <button id="start-session" class="primary-button" type="button" data-start="true">Start session</button>
           <p id="setup-summary" class="setup-summary"></p>
         </div>
       </section>
@@ -53,7 +53,10 @@
             <p class="eyebrow">Session configuration</p>
             <h3 id="setup-heading">Choose your level, memory lag, and pace</h3>
           </div>
-          <button id="setup-examples" class="text-button" type="button">Preview visual examples</button>
+          <div class="setup-head-actions">
+            <button id="beginner-preset" class="ghost-button compact-btn" type="button">Kid / Beginner preset</button>
+            <button id="setup-examples" class="text-button" type="button">Preview visual examples</button>
+          </div>
         </div>
 
         <div class="settings-grid setup-grid-4x2">
@@ -61,19 +64,19 @@
             <span>Strategic level</span>
             <select id="setup-level" name="level">
               <option value="1">Level 1 · Bright Path</option>
-              <option value="2">Level 2 · Switch &amp; Gate</option>
-              <option value="3">Level 3 · Tide Rhythm</option>
-              <option value="4">Level 4 · Linked Circuit</option>
+              <option value="2">Level 2 · Switch &amp; Shortcut</option>
+              <option value="3">Level 3 · Shifting Tides</option>
+              <option value="4">Level 4 · Cascading Circuits</option>
               <option value="5">Level 5 · Energy Budget</option>
-              <option value="6">Level 6 · Warp Shortcut</option>
-              <option value="7">Level 7 · Rival Pulse</option>
-              <option value="8">Level 8 · Phase Currents</option>
+              <option value="6">Level 6 · Portal Relay</option>
+              <option value="7">Level 7 · Rival Interception</option>
+              <option value="8">Level 8 · Phase Lock &amp; Currents</option>
               <option value="9">Level 9 · Polarity Prism</option>
-              <option value="10">Level 10 · Coupled Echoes</option>
-              <option value="11">Level 11 · Sentinel Feint</option>
-              <option value="12">Level 12 · Morphing Synthesis</option>
+              <option value="10">Level 10 · Dual Agents</option>
+              <option value="11">Level 11 · Adversarial Sentinel</option>
+              <option value="12">Level 12 · Pure Isomorphism</option>
             </select>
-            <small id="setup-level-hint">12 escalating strategic worlds</small>
+            <small id="setup-level-hint">12 escalating cyclic worlds</small>
           </label>
 
           <label class="setting">
@@ -95,7 +98,7 @@
               <option value="calm">Calm (gentle motion)</option>
               <option value="flat">Flat (still grid)</option>
             </select>
-            <small>60fps animated topology</small>
+            <small>60fps 3D extruded topology</small>
           </label>
 
           <label class="setting">
@@ -147,7 +150,7 @@
       <div class="play-layout">
         <section class="board-column" aria-label="Interactive living maze">
           <div class="stage-frame">
-            <canvas id="maze-canvas" data-testid="maze-canvas" aria-label="Interactive animated maze board"></canvas>
+            <canvas id="maze-canvas" data-testid="maze-canvas" aria-label="Interactive animated 3D maze board"></canvas>
 
             <div id="countdown-overlay" class="stage-overlay" hidden>
               <p class="eyebrow">Get ready</p>
@@ -168,16 +171,18 @@
           </div>
 
           <div id="mechanic-hud" class="mechanic-hud" aria-live="polite">
-            <span id="hud-steps" class="hud-chip">Steps: 0</span>
-            <span id="hud-mechanic" class="hud-chip hud-chip-accent">Plan your route</span>
-            <span id="hud-world" class="hud-chip hud-chip-muted">Sunlit Meadow</span>
+            <span id="hud-steps" class="hud-metric">Steps: 0</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span id="hud-mechanic" class="hud-metric hud-metric-accent">Plan your route</span>
+            <span class="hud-sep" aria-hidden="true">·</span>
+            <span id="hud-world" class="hud-metric hud-metric-muted">Sunlit Meadow</span>
             <button id="warp-action" class="warp-btn" type="button" hidden>Warp (W)</button>
           </div>
 
           <p id="stage-legend" class="stage-legend">
             <span class="legend-item"><i class="dot dot-start"></i>Start</span>
             <span class="legend-item"><i class="dot dot-goal"></i>Goal</span>
-            <span id="legend-mechanics" class="legend-item"><i class="dot dot-mech"></i>Star Shortcut (★) · Color Switch (S1) · Ember (!)</span>
+            <span id="legend-mechanics" class="legend-item"><i class="dot dot-mech"></i>Star Shortcut (★) · Golden Key · Flame Ember</span>
           </p>
         </section>
 
@@ -187,7 +192,7 @@
               <p id="trial-eyebrow" class="eyebrow">MAZE 1 · BRIGHT PATH</p>
               <span id="warmup-pill" class="warmup-chip" hidden>Warm-up 1 / 1</span>
             </div>
-            <h2 id="maze-heading" class="maze-heading">Guide the Orb safely to OUT!</h2>
+            <h2 id="maze-heading" class="maze-heading">Guide the Orb safely to the Rainbow Star!</h2>
 
             <div class="timer-block">
               <div class="timer-row">
@@ -300,7 +305,7 @@
         </div>
 
         <div class="summary-actions">
-          <button id="summary-restart" class="primary-button" type="button">Play again</button>
+          <button id="summary-restart" class="primary-button" type="button" data-start="true">Play again</button>
           <button id="summary-setup" class="ghost-button" type="button">Change settings</button>
         </div>
       </div>
@@ -322,17 +327,17 @@
           <span>Strategic level</span>
           <select id="dialog-level" name="level">
             <option value="1">Level 1 · Bright Path</option>
-            <option value="2">Level 2 · Switch &amp; Gate</option>
-            <option value="3">Level 3 · Tide Rhythm</option>
-            <option value="4">Level 4 · Linked Circuit</option>
+            <option value="2">Level 2 · Switch &amp; Shortcut</option>
+            <option value="3">Level 3 · Shifting Tides</option>
+            <option value="4">Level 4 · Cascading Circuits</option>
             <option value="5">Level 5 · Energy Budget</option>
-            <option value="6">Level 6 · Warp Shortcut</option>
-            <option value="7">Level 7 · Rival Pulse</option>
-            <option value="8">Level 8 · Phase Currents</option>
+            <option value="6">Level 6 · Portal Relay</option>
+            <option value="7">Level 7 · Rival Interception</option>
+            <option value="8">Level 8 · Phase Lock &amp; Currents</option>
             <option value="9">Level 9 · Polarity Prism</option>
-            <option value="10">Level 10 · Coupled Echoes</option>
-            <option value="11">Level 11 · Sentinel Feint</option>
-            <option value="12">Level 12 · Morphing Synthesis</option>
+            <option value="10">Level 10 · Dual Agents</option>
+            <option value="11">Level 11 · Adversarial Sentinel</option>
+            <option value="12">Level 12 · Pure Isomorphism</option>
           </select>
         </label>
 
@@ -404,9 +409,9 @@
       </div>
 
       <div class="help-intro">
-        <p><strong>1. Solve each living board:</strong> Drag, tap neighbouring squares, or use the arrow keys / WASD to guide the glowing Orb from <strong>IN</strong> to <strong>OUT</strong>. On Warp Portals, press <strong>W</strong> or click <strong>Warp</strong> to jump through linked portals.</p>
-        <p><strong>2. Encode the strategic pattern:</strong> Every level tests planning, strategy, and relational reasoning together. During the initial <strong>N warm-up mazes</strong>, simply solve and remember — there is no earlier maze to compare against yet.</p>
-        <p><strong>3. Signal matches N mazes later:</strong> Once warm-up finishes, press your Pattern key (default <strong>A</strong>) or tap <strong>Pattern</strong> whenever the current maze shares the exact strategic pattern from N mazes ago. Leave it unpressed when the strategy differs.</p>
+        <p><strong>1. Solve each living board:</strong> Drag, tap neighbouring tiles, or use the <strong>Arrow keys</strong> (or <strong>I / J / K / L</strong>) to guide the glowing Explorer Orb to the Goal. On Warp Portals, press <strong>W</strong> or click <strong>Warp</strong> to jump across the 3D plasma arch.</p>
+        <p><strong>2. Encode the strategic pattern:</strong> Every level tests planning, strategic trade-offs, and relational reasoning together across competing cyclic routes. During the initial <strong>N warm-up mazes</strong>, simply solve and remember — there is no earlier maze to compare against yet.</p>
+        <p><strong>3. Signal matches N mazes later:</strong> Once warm-up finishes, press your Pattern key (default <strong>A</strong>) or tap <strong>Pattern</strong> whenever the current board shares the exact strategic pattern from N mazes ago. Leave it unpressed when the strategy differs.</p>
       </div>
 
       <div id="examples-gallery" class="examples-gallery"></div>

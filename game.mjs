@@ -39,17 +39,17 @@ const LEVEL_TAGS = [
 ];
 
 const LEVEL_LEGEND_COPY = {
-  1: 'Star Shortcut (★) · Color Switch (S1) · Ember (!)',
-  2: 'Switch (S1) → Gate (G1) · Optional Bypass',
-  3: '2-Beat Tide Gate (T) · Open / Closed Rhythm',
-  4: 'Master Switch (S1) → Secondary Switch (S2) → Gates',
-  5: 'Energy Wells (+2) · Drain Tiles (−2) · Stamina Budget',
-  6: 'Linked Warp Portals (P1 ⇄ P1) · Press W or Tap Warp',
-  7: 'Rival Pulse (R) · Lock-Out Switch (L) · Tempo Race',
-  8: '3-Beat Tide Gate (T) · Directional Currents (→) · Inverter (I)',
-  9: 'Blue / Amber Polarity Gates · Polarity Prism (◆)',
+  1: 'Star Shortcut (★) · Golden Key → Door · Flame Ember',
+  2: 'Switch (S1) → Gate (G1) · Competing Open Bypass',
+  3: '2-Beat Iris Tide Gate · Competing Open Loop',
+  4: 'Cascading Switches (S1→G1→S2→G2) · Cyclic Loops',
+  5: 'Energy Wells (+2) · Lethal Drain Traps (−6) · Stamina Budget',
+  6: 'Linked 3D Warp Portals (W to Warp) · Outer Walking Loop',
+  7: 'Rival Pulse · Lock-Out Switch · Flanking Loop',
+  8: '3-Beat Tide Gate · Flowing Currents · Inverter (⇄)',
+  9: 'Jade / Amber Polarity Gates · Polarity Prism (◆)',
   10: 'Alpha (α) & Coupled Beta (β) · Dual Sync Goals',
-  11: 'Patrol Sentinel (S) · Feint Bait (B) · Cut-Off Breaker (C)',
+  11: 'Patrol Sentinel · Feint Bait (B) · Cut-Off Breaker (×)',
   12: 'Morphing Synthesis · Cross-Mechanic Structural Isomorphism',
 };
 
@@ -194,10 +194,10 @@ function describeLiveMechanicHud(maze, state) {
   if (lv === 1) {
     if (m.switches?.length) {
       const done = (state.switchMask & (1 << (m.switches[0].id ?? 0))) !== 0;
-      return done ? 'Color Gate Open!' : 'Color Switch (S1) · Avoid Ember';
+      return done ? 'Color Door Open!' : 'Grab Golden Key · Avoid Ember';
     }
-    if (m.starCell != null) return 'Star Shortcut (★) · Avoid Ember';
-    return 'Avoid Ember · Find Goal';
+    if (m.stars?.length) return 'Star Shortcut (★) · Avoid Ember';
+    return 'Avoid Ember · Reach Rainbow Star';
   }
   if (lv === 2 || lv === 4) {
     const total = (m.switches || []).length;
@@ -225,7 +225,7 @@ function describeLiveMechanicHud(maze, state) {
     return `3-Beat ${beat}/3 · Currents ${inverted ? 'INVERTED' : 'FLOWING'}`;
   }
   if (lv === 9) {
-    return `Polarity: ${state.polarity === 1 ? 'AMBER' : 'BLUE'}`;
+    return `Polarity: ${state.polarity === 1 ? 'AMBER' : 'JADE'}`;
   }
   if (lv === 10) {
     const mode = m.partner?.coupling || 'parallel';
@@ -247,7 +247,7 @@ function describeLiveMechanicHud(maze, state) {
   }
   // Level 12 cross-mechanic synthesis
   const parts = [];
-  if (m.prisms?.length) parts.push(state.polarity === 1 ? 'Amber' : 'Blue');
+  if (m.prisms?.length) parts.push(state.polarity === 1 ? 'Amber' : 'Jade');
   if (m.switches?.length) parts.push(`Sw ${countSetBits(state.switchMask)}/${m.switches.length}`);
   if (m.energy?.length) parts.push(`${state.energy ?? 0}⚡`);
   if (m.sentinel) parts.push(state.sentinelDisabled ? 'Sentinel Off' : 'Sentinel Active');
@@ -346,12 +346,12 @@ function renderMetrics() {
   } else if (warmup) {
     setText(
       'maze-heading',
-      shown.level === 1 ? 'Guide the Orb safely to OUT!' : 'Solve and remember this strategy.',
+      shown.level === 1 ? 'Guide the Orb to the Rainbow Star!' : 'Solve and remember this strategy.',
     );
   } else {
     setText(
       'maze-heading',
-      shown.level === 1 ? 'Guide the Orb to OUT and check the match.' : 'Solve and compare with N mazes ago.',
+      shown.level === 1 ? 'Guide the Orb and check if it matches.' : 'Solve and compare with N mazes ago.',
     );
   }
 
@@ -500,6 +500,16 @@ function renderSummary() {
   if (banner) banner.dataset.reason = progression.reason;
 }
 
+function syncBodyState() {
+  if (!document.body?.dataset) return;
+  const shown = session?.settings || settings;
+  document.body.dataset.state = phase;
+  document.body.dataset.level = String(shown.level);
+  document.body.dataset.trial = String(session ? session.trialIndex + 1 : 0);
+  document.body.dataset.solved = String(isSolved());
+  document.body.dataset.steps = String(playState ? playState.step : 0);
+}
+
 function renderAll() {
   const inReady = phase === 'ready';
   const inSummary = phase === 'summary';
@@ -530,6 +540,7 @@ function renderAll() {
     syncStage();
     if (stage) stage.resize();
   }
+  syncBodyState();
 }
 
 function scheduleTick() {
@@ -679,6 +690,7 @@ function handlePlayAction(action) {
   const nextState = applyAction(maze, prevState, action);
   if (!nextState) {
     sound.play('blocked');
+    if (stage) stage.triggerEvent('blocked', prevState.cell);
     return false;
   }
   playState = nextState;
@@ -700,6 +712,7 @@ function handlePlayAction(action) {
   renderMetrics();
   updateMechanicHud();
   syncStage();
+  syncBodyState();
   return true;
 }
 
@@ -984,6 +997,21 @@ function bindEvents() {
     startSession(settings);
   });
 
+  $('beginner-preset')?.addEventListener('click', () => {
+    settings = sanitizeSettings({
+      ...settings,
+      level: 1,
+      n: 1,
+      trialTime: 30000,
+      countdownMs: 3000,
+      numTrials: 15,
+      morphMode: 'living',
+      feedback: 'show',
+    });
+    save();
+    renderSetupView();
+  });
+
   $('setup-examples')?.addEventListener('click', () => openHelpDialog(settings.level));
   $('help-open')?.addEventListener('click', () => openHelpDialog());
   $('guide-examples-btn')?.addEventListener('click', () => openHelpDialog(session?.settings?.level || settings.level));
@@ -1104,6 +1132,13 @@ function bindEvents() {
 
     const matchKey = (session?.settings || settings).keybindings[0].toLowerCase();
 
+    if (phase === 'playing' && key !== matchKey) {
+      if (key === 'i') { event.preventDefault(); move('N'); return; }
+      if (key === 'l') { event.preventDefault(); move('E'); return; }
+      if (key === 'k') { event.preventDefault(); move('S'); return; }
+      if (key === 'j') { event.preventDefault(); move('W'); return; }
+    }
+
     // Sound mute toggle with M, unless M is bound as the active Pattern Match key during play
     if (key === 'm' && !(phase === 'playing' && matchKey === 'm')) {
       event.preventDefault();
@@ -1134,11 +1169,15 @@ function bindEvents() {
     }
   });
 
-  // Visibility pause guard
+  // Visibility pause guard & stuck-pointer cleanup
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && active()) {
       pauseSession('Paused while tab was inactive.');
     }
+  });
+
+  window.addEventListener('blur', () => {
+    dragPointer = null;
   });
 
   window.addEventListener('resize', () => {
