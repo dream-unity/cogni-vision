@@ -889,24 +889,27 @@ export function carveLongerBypass(cells, size, mainPath, used, rng, {
     }
   }
 
-  for (let i = 0; i < Math.min(candidates.length, 22); i += 1) {
-    const [a, b] = candidates[i];
-    const span = b - a;
-    const minEdges = span + minExtraEdges;
-    const maxEdges = Math.min(maxDetourEdges, minEdges + 4);
-    if (minEdges > maxEdges) continue;
-    const detour = findDisjointDetour(size, mainPath[a], mainPath[b], used, minEdges, maxEdges, rng, 220);
-    if (detour && detour.length >= 4) {
-      carvePath(cells, size, detour);
-      const interior = detour.slice(1, -1);
-      for (const c of interior) used.add(c);
-      return {
-        startIdx: a,
-        endIdx: b,
-        path: detour,
-        interior,
-        extraSteps: (detour.length - 1) - span,
-      };
+  // Pareto-frontier pass 1: prioritize the tightest possible strictly-longer competing loop (+2 steps on bipartite grid!)
+  for (const extraCap of [2, 4]) {
+    for (let i = 0; i < Math.min(candidates.length, 24); i += 1) {
+      const [a, b] = candidates[i];
+      const span = b - a;
+      const minEdges = span + minExtraEdges;
+      const maxEdges = Math.min(maxDetourEdges, span + Math.max(minExtraEdges, extraCap));
+      if (minEdges > maxEdges) continue;
+      const detour = findDisjointDetour(size, mainPath[a], mainPath[b], used, minEdges, maxEdges, rng, 200);
+      if (detour && detour.length >= 4) {
+        carvePath(cells, size, detour);
+        const interior = detour.slice(1, -1);
+        for (const c of interior) used.add(c);
+        return {
+          startIdx: a,
+          endIdx: b,
+          path: detour,
+          interior,
+          extraSteps: (detour.length - 1) - span,
+        };
+      }
     }
   }
 
@@ -1241,6 +1244,7 @@ export function buildLevel2Maze(spec, seed, sourceMaze = null) {
   carvePath(cells, size, spec.path);
   const { hazards, bypassLoop, activeCells } = addScenicContext(cells, size, spec.path, rng, {
     wantBypassLoop: true,
+    wantSecondLoop: true,
     hazardCount: 1,
     minSpan: 3,
   });
