@@ -4,6 +4,8 @@
   "private": true,
   "description": "CogniVision: MazeVision and NumberVision at philosophyofintelligence.life/cognivision/",
   "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "start": "node scripts/dev-server.mjs",
     "build": "node --experimental-vm-modules scripts/build-release.mjs",
     "test": "node --experimental-vm-modules --test tests/*.test.cjs",
     "test:current": "node scripts/test-current.mjs",
