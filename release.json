@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/dream-unity/cogni-vision",
-  "sourceCommit": "cae6376759f899ac7e0064d9a689fad01a37c971",
+  "sourceCommit": "f97b502e0c6f1b0b74bef8cf6603c48f5b8dac02",
   "mountPath": "/cognivision/",
   "routes": [
     "/cognivision/",
@@ -46,8 +46,8 @@
       "bytes": 297
     },
     "index.html": {
-      "sha256": "c16602398f0c7c3c02835a6a24a7e8d3916857b206e225ca118552715d77a8ec",
-      "bytes": 4630
+      "sha256": "78432586ac45c833da5bf3747e91c064b2d2d074a2cf2f7d122303faedb63aa7",
+      "bytes": 4643
     },
     "maze-stage.mjs": {
       "sha256": "6b6de7fd0389d7d2d2078735fdd2822441d239f9df866dbeb539e1544c01b330",
@@ -74,60 +74,60 @@
       "bytes": 9187
     },
     "numbervision/engine.mjs": {
-      "sha256": "df73dc522250405468cfc3520f8b2e92fccbe72735edbf0ce0e5d720433a8a10",
-      "bytes": 13234
+      "sha256": "cc2cb409901e5bd9d154dfdc01731a1d40c0858856af930b4dfd2af60196074c",
+      "bytes": 13732
     },
     "numbervision/examples.mjs": {
-      "sha256": "9a7fb163cf374c209615a099c53e7ad51c42bb294357ece9c6e79cd1d59906b3",
-      "bytes": 4636
+      "sha256": "64c08f8882862f70b323f2e3e47e6012328559cebce50320aa64a3b5d678401d",
+      "bytes": 11074
     },
     "numbervision/game.css": {
-      "sha256": "f371102314ca6425ec660620fb091bea6d1e22c1be07b6607612e81ddbab5035",
-      "bytes": 40632
+      "sha256": "f3eae8ea9fa3680fae09894303c9c75e6922ca3905938fa8d2dab6f2ccb46646",
+      "bytes": 49464
     },
     "numbervision/game.mjs": {
-      "sha256": "b61a59b42771a763b5679b346b5297aa8226f82e834fa6982513e9526139bac0",
-      "bytes": 31672
+      "sha256": "0038576bf9c678cac301bebd80c26da2790eb79122be8d5117bd57de22e7c61c",
+      "bytes": 45288
     },
     "numbervision/icon.svg": {
       "sha256": "43c15c4bf3e3d02f6c10523d831e29f4a759cec42801012657bce22fc0632049",
       "bytes": 284
     },
     "numbervision/index.html": {
-      "sha256": "109aba4a855d19aa4c187f12d1fa24a35d8d02ea13d691ede6bd36682f28c6d3",
-      "bytes": 20853
+      "sha256": "fba1afb5f2f1cb3f3c8c336cec1f53a325902b24a1541054afc6ffacb495e11c",
+      "bytes": 28667
     },
     "numbervision/legacy-engine-v1.mjs": {
       "sha256": "f3313eacdea23631e255d250c98925b343e31d9affc4f829eac7a44032ab2480",
       "bytes": 11289
     },
     "numbervision/nback.mjs": {
-      "sha256": "8fdf832a8c4e9236c33f421cb4f6831f0612d917ce1cd2d6a03a4dcb1c5799c2",
-      "bytes": 11520
+      "sha256": "8e5f07f2cd305f79a1c42e36260538acded5d33df1c7a3299b364988d46b16b2",
+      "bytes": 24032
     },
     "numbervision/relational-apex.mjs": {
-      "sha256": "3d98ffedd18010ac5aa90408e060062f11f043623ef47781b3c26aa52f5fb853",
-      "bytes": 32090
+      "sha256": "94137af5e1fd5241132dcd5bb364ca2a53c50c2b266efee697ab6f153316838c",
+      "bytes": 32096
     },
     "numbervision/relational-core.mjs": {
       "sha256": "d19b3485e1dde4f02117fb596c8f1e95a2cb3d9fce40e3f254e66427828fed3a",
       "bytes": 38845
     },
     "numbervision/relational-high.mjs": {
-      "sha256": "40b15fb064d6f7cda5778267d7d50b2cd80704e76cfe70ee3cd91d3a017b5995",
-      "bytes": 41899
+      "sha256": "434325b3f544cac66e5487bb762d94b3f286f76c7b002c47e672bf41f7c5a1dc",
+      "bytes": 41905
     },
     "numbervision/relational.mjs": {
-      "sha256": "1f7662882a8517c4f12aff4f53c89bfa1b55784818d41d0b645c8be003c347e2",
-      "bytes": 17625
+      "sha256": "da83c7b83a0b1eeb80ca11f56cb52f7291cbd49fe9c67aa2e48b19ff85f54323",
+      "bytes": 17643
     },
     "patterns.mjs": {
       "sha256": "8f225cc4f5a12842e5f6d217a6d50bc88d1a9a4e0c8d15ffa2977e376da98876",
       "bytes": 13395
     },
     "progression.mjs": {
-      "sha256": "590e72a27889180feb673c383ad222499c88f2c4ed9e3baf15ece6acf9c4e356",
-      "bytes": 2128
+      "sha256": "f6744c9a6307839fcda6fc0d27c298c01fb409e2e571e7ccbaf4faf4c65bff08",
+      "bytes": 2234
     },
     "relational-core.mjs": {
       "sha256": "5088dfbb05170838e2aaf57ca3b93aa982dfc88d499aeb9e1ee7c3bcf1dd21ed",

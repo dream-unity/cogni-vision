@@ -11,7 +11,7 @@
 import {
   pick, weightedPick, applyOp, sameOp, opFamily, makeOps,
   uniqueOpForSubstream, cacheGet,
-} from './relational-core.mjs';
+} from './relational-core.mjs?v=nv6';
 
 // ============================================================================
 // Level 7: Two-Term Linear Recurrences (x_n = w1*x_{n-1} + w2*x_{n-2} + c)

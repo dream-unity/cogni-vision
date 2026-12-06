@@ -9,7 +9,7 @@
 
 import {
   pick, weightedPick, applyOp, opKey, makeOps, uniqueOpsForPairs, cacheGet,
-} from './relational-core.mjs';
+} from './relational-core.mjs?v=nv6';
 
 export const STREAM_LAWS_5 = Object.freeze([
   'steady-up', 'steady-down', 'exp-grow', 'exp-decay',
