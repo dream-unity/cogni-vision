@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/dream-unity/cogni-vision",
-  "sourceCommit": "d2ab151e7c6ea2880d81cfb5b1e69a5ca467056b",
+  "sourceCommit": "daa76a3c83d277f4fdb95fd4e948cd2d54ffaca9",
   "mountPath": "/cognivision/",
   "routes": [
     "/cognivision/",
@@ -12,6 +12,14 @@
     ".nojekyll": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "bytes": 0
+    },
+    "catalogue-card.css": {
+      "sha256": "6b35f918bf6cfe21e0d337c8f8f315d226aae5e4888e0d79d1ae7936ffcf3bd9",
+      "bytes": 1103
+    },
+    "catalogue-cover.svg": {
+      "sha256": "041a584f19ff95c2c3c4f5364188ec2e4dfa39fd018c1a740de227ada9372f63",
+      "bytes": 1905
     },
     "drawing.mjs": {
       "sha256": "4cdc360e617ea23c530cd9340de8501c2dc67cb7e5ea2dbf0e0cc7dfe866fc08",
