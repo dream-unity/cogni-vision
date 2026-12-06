@@ -123,3 +123,50 @@ test('match generation produces genuine non-identical layouts on Levels 2..12 an
     assert.equal(patternsMatch(extractPattern(source), extractPattern(diff)), false, `Level ${lv} non-match must differ`);
   }
 });
+
+test('Levels 2-9, 11-12 generate genuinely cyclic graphs (openEdges >= activeCells) with real competing routes', async () => {
+  const { createPatternMaze, countOpenEdges, solveMazeStrategy } = await relational;
+  const cyclicLevels = [2, 3, 4, 5, 6, 7, 8, 9, 11, 12];
+  for (const lv of cyclicLevels) {
+    let cyclicCount = 0;
+    const trials = 12;
+    for (let i = 0; i < trials; i += 1) {
+      const maze = createPatternMaze({ level: lv, seed: `cyclic-L${lv}-${i}` });
+      const edges = countOpenEdges(maze.cells, maze.size);
+      if (edges >= maze.activeCells.length) cyclicCount += 1;
+    }
+    assert.ok(
+      cyclicCount >= trials - 1,
+      `Level ${lv}: expected nearly all boards to contain real cycles, got ${cyclicCount}/${trials}`,
+    );
+  }
+
+  // Verify real competing route trade-off on Level 2 switch boards: locking the switch still leaves an alternate open route!
+  let foundSwitchTradeoff = 0;
+  for (let i = 0; i < 20; i += 1) {
+    const maze = createPatternMaze({ level: 2, seed: `l2-tradeoff-${i}` });
+    if (maze.pattern.features[1].value !== 'switch') continue;
+    const withoutSwitch = {
+      ...maze,
+      mechanics: { ...maze.mechanics, switches: [] },
+    };
+    const alt = solveMazeStrategy(withoutSwitch);
+    if (alt && alt.steps > maze.optimalSteps) foundSwitchTradeoff += 1;
+  }
+  assert.ok(foundSwitchTradeoff >= 3, `Expected real competing bypass routes on Level 2 switch boards, got ${foundSwitchTradeoff}`);
+
+  // Verify Level 6 portal-shortcut boards connect leg1 & leg2 with a strictly longer walkable outer route!
+  let foundWalkVsPortal = 0;
+  for (let i = 0; i < 24; i += 1) {
+    const maze = createPatternMaze({ level: 6, seed: `l6-tradeoff-${i}` });
+    if (maze.pattern.features[1].value !== 'portal-shortcut') continue;
+    const withoutPortal = {
+      ...maze,
+      mechanics: { ...maze.mechanics, portals: [] },
+    };
+    const walkAlt = solveMazeStrategy(withoutPortal);
+    if (walkAlt && walkAlt.steps > maze.optimalSteps) foundWalkVsPortal += 1;
+  }
+  assert.ok(foundWalkVsPortal >= 3, `Expected connected longer walking routes competing against Level 6 portals, got ${foundWalkVsPortal}`);
+});
+
