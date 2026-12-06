@@ -10,15 +10,15 @@
 import {
   sanitizeSettings, createSession, recordResponse, finishTrial,
   createClock, clockStep, pauseClock, resumeClock,
-} from './nback.mjs?v=cv7';
-import { renderWorkedExamples } from './examples.mjs?v=cv7';
+} from './nback.mjs?v=cv8';
+import { renderWorkedExamples, buildNbackDiffMarkup } from './examples.mjs?v=cv8';
 import {
   MIN_LEVEL, MAX_LEVEL, DIRS, getLevelRule,
   createInitialPlayState, applyPlayStep, isGoalState,
-} from './relational.mjs?v=cv7';
+} from './relational.mjs?v=cv8';
 import { getSessionProgression } from './progression.mjs?v=auto-n1';
-import { MazeStage } from './maze-stage.mjs?v=cv7';
-import { MazeSound, MANIFOLDS, getWorld } from './maze-worlds.mjs?v=cv7';
+import { MazeStage } from './maze-stage.mjs?v=cv8';
+import { MazeSound, MANIFOLDS, getWorld } from './maze-worlds.mjs?v=cv8';
 
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'poi.cognivision.session.v5';
@@ -31,6 +31,9 @@ const VERDICTS = {
   falseAlarm: 'False alarm',
   correctRejection: 'Correct rejection',
 };
+
+const sessionMazes = new Map();
+let lastDiffSignature = '';
 
 const LEVEL_TAGS = [
   'Foundational', 'Causal Gates', 'Temporal Phase', 'Multi-Step Circuit',
@@ -135,6 +138,7 @@ function resetPlayStateForCurrentMaze() {
     actionLog = [];
     return;
   }
+  sessionMazes.set(session.trialIndex, session.maze);
   playState = createInitialPlayState(session.maze);
   route = [playState.cell];
   partnerRoute = Number.isInteger(playState.partnerCell) ? [playState.partnerCell] : [];
@@ -355,9 +359,49 @@ function renderMetrics() {
     );
   }
 
-  // Guide card
+  // Guide card + Icon-First Age-5 Kid HUD Mode on Level 1
+  const isKid = shown.level === 1;
+  setText('guide-eyebrow', isKid ? 'Your mission' : 'What to compare');
   setText('guide-title', `Level ${shown.level} · ${rule.name}`);
-  setText('guide-summary', rule.description);
+  setText('guide-summary', isKid ? 'Remember the steps and which helper won!' : rule.description);
+
+  const kidStrip = $('kid-quest-strip');
+  if (kidStrip) {
+    kidStrip.hidden = !isKid;
+    if (isKid && session?.maze) {
+      const hasKey = Boolean(session.maze.mechanics?.switches?.length);
+      const keyDone = hasKey && playState && (playState.switchMask & (1 << (session.maze.mechanics.switches[0].id ?? 0))) !== 0;
+      const steps = hasKey
+        ? [
+          { icon: '🟢', label: 'Orb', done: true },
+          { icon: '🔑', label: keyDone ? 'Key Got!' : 'Golden Key', done: keyDone },
+          { icon: '🔓', label: 'Door', done: keyDone },
+          { icon: '🌈', label: 'Rainbow Star', done: isSolved() },
+        ]
+        : [
+          { icon: '🟢', label: 'Orb', done: true },
+          { icon: '⭐', label: 'Star Path', done: false },
+          { icon: '🌈', label: 'Rainbow Star', done: isSolved() },
+        ];
+      kidStrip.replaceChildren(
+        ...steps.map(step => {
+          const chip = document.createElement('span');
+          chip.className = `kid-step${step.done ? ' is-done' : ''}`;
+          chip.textContent = `${step.icon} ${step.label}`;
+          return chip;
+        }),
+        (() => {
+          const avoid = document.createElement('span');
+          avoid.className = 'kid-step is-danger';
+          avoid.textContent = '🔥 Avoid Ember';
+          return avoid;
+        })(),
+      );
+    }
+  }
+
+  const guideDetails = $('guide-details');
+  if (guideDetails) guideDetails.hidden = isKid;
   const guideParts = $('guide-parts');
   if (guideParts) {
     guideParts.replaceChildren(...rule.parts.map(text => {
@@ -368,26 +412,31 @@ function renderMetrics() {
   }
 
   // Comparison card
+  setText('comparison-eyebrow', isKid ? 'Memory game' : 'The N-back comparison');
   if (warmup && session) {
-    setText('comparison-heading', 'Encode this strategy first.');
+    setText('comparison-heading', isKid ? 'Remember this adventure!' : 'Encode this strategy first.');
     setText(
       'position-status',
       isSolved()
         ? 'Goal reached! Remember this pattern for upcoming mazes.'
-        : 'Solve the board and remember the required parts. This warm-up maze has no earlier comparison yet.',
+        : (isKid
+          ? 'Guide the Orb to the Rainbow Star and remember your path!'
+          : 'Solve the board and remember the required parts. This warm-up maze has no earlier comparison yet.'),
     );
   } else if (session) {
     const compareNum = session.trialIndex + 1 - shown.n;
-    setText('comparison-heading', `Compare with Maze ${compareNum}.`);
+    setText('comparison-heading', isKid ? `Same as Maze ${compareNum}?` : `Compare with Maze ${compareNum}.`);
     setText(
       'position-status',
       isSolved()
         ? `Goal reached! Decide whether this strategy matches Maze ${compareNum}.`
-        : `Solve the optimal route and decide if it matches Maze ${compareNum}.`,
+        : (isKid
+          ? `If the steps and helper match Maze ${compareNum}, tap Match!`
+          : `Solve the optimal route and decide if it matches Maze ${compareNum}.`),
     );
   }
 
-  // Last trial feedback
+  // Last trial feedback + Visual N-Back Relational Diff Replay
   const lastEl = $('last-trial-feedback');
   if (lastEl) {
     const last = session?.lastResult;
@@ -404,6 +453,92 @@ function renderMetrics() {
         lastEl.dataset.verdict = verdict;
       }
     }
+  }
+
+  renderLiveDiffPanel();
+}
+
+function populateDiffContainer(container, earlierIdx, currentIdx) {
+  if (!container) return false;
+  const earlierMaze = sessionMazes.get(earlierIdx);
+  const currentMaze = sessionMazes.get(currentIdx);
+  if (!earlierMaze || !currentMaze || typeof buildNbackDiffMarkup !== 'function') {
+    container.hidden = true;
+    return false;
+  }
+  const diff = buildNbackDiffMarkup(
+    earlierMaze,
+    currentMaze,
+    `Maze ${earlierIdx + 1}`,
+    `Maze ${currentIdx + 1}`,
+  );
+  if (!diff) {
+    container.hidden = true;
+    return false;
+  }
+  container.hidden = false;
+  const head = document.createElement('div');
+  head.className = 'diff-head';
+  const title = document.createElement('strong');
+  title.textContent = `${diff.earlierLabel} vs ${diff.currentLabel}`;
+  const tag = document.createElement('span');
+  tag.className = `diff-tag ${diff.isMatch ? 'is-same' : 'is-diff'}`;
+  tag.textContent = diff.isMatch ? 'True Match' : 'Different';
+  head.append(title, tag);
+
+  const boards = document.createElement('div');
+  boards.className = 'diff-boards';
+  for (const [lbl, svg] of [[diff.earlierLabel, diff.earlierSvg], [diff.currentLabel, diff.currentSvg]]) {
+    const wrap = document.createElement('div');
+    wrap.className = 'diff-board-wrap';
+    const cap = document.createElement('span');
+    cap.className = 'diff-board-cap';
+    cap.textContent = lbl;
+    const box = document.createElement('div');
+    box.className = 'diff-board-svg';
+    box.innerHTML = svg;
+    wrap.append(cap, box);
+    boards.append(wrap);
+  }
+
+  const parts = document.createElement('ul');
+  parts.className = 'diff-parts';
+  for (const row of diff.rows) {
+    const li = document.createElement('li');
+    li.className = row.same ? 'diff-same' : 'diff-changed';
+    li.textContent = row.same
+      ? `✓ ${row.label}: ${row.current}`
+      : `✕ ${row.label}: ${row.earlier} → ${row.current}`;
+    parts.append(li);
+  }
+
+  container.replaceChildren(head, boards, parts);
+  return true;
+}
+
+function renderLiveDiffPanel() {
+  const panel = $('nback-diff-panel');
+  if (!panel || !session) return;
+  const shown = session.settings;
+  if (shown.feedback !== 'show') {
+    panel.hidden = true;
+    return;
+  }
+  let targetIdx = null;
+  if (!isWarmup() && session.responses?.[0]) {
+    targetIdx = session.trialIndex;
+  } else if (session.lastResult && !session.lastResult.warmup) {
+    targetIdx = session.lastResult.trialIndex;
+  }
+  if (targetIdx === null || targetIdx < shown.n) {
+    panel.hidden = true;
+    lastDiffSignature = '';
+    return;
+  }
+  const sig = `${session.seed}|${targetIdx}|${targetIdx - shown.n}`;
+  if (sig === lastDiffSignature && !panel.hidden) return;
+  if (populateDiffContainer(panel, targetIdx - shown.n, targetIdx)) {
+    lastDiffSignature = sig;
   }
 }
 
@@ -498,6 +633,39 @@ function renderSummary() {
   setText('progression-detail', progression.detail);
   const banner = $('progression-banner');
   if (banner) banner.dataset.reason = progression.reason;
+
+  // Visual N-Back Mismatch & Match Replay in Session Summary
+  const replaySection = $('summary-replay');
+  const tabs = $('summary-trial-tabs');
+  const diffView = $('summary-diff-view');
+  if (replaySection && tabs && diffView) {
+    const scored = session.history.filter(
+      item => !item.warmup && sessionMazes.has(item.trialIndex) && sessionMazes.has(item.trialIndex - shown.n),
+    );
+    if (!scored.length) {
+      replaySection.hidden = true;
+    } else {
+      replaySection.hidden = false;
+      let activeItem = scored.find(it => it.verdicts[0] === 'miss' || it.verdicts[0] === 'falseAlarm') || scored[scored.length - 1];
+      const renderTabs = () => {
+        tabs.replaceChildren(...scored.map(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const v = item.verdicts[0];
+          btn.className = `replay-tab verdict-${v}${item === activeItem ? ' is-active' : ''}`;
+          btn.textContent = `M${item.trialIndex + 1} · ${v === 'hit' ? '✓' : v === 'correctRejection' ? '·' : '✕'}`;
+          btn.addEventListener('click', () => {
+            activeItem = item;
+            renderTabs();
+            populateDiffContainer(diffView, item.trialIndex - shown.n, item.trialIndex);
+          });
+          return btn;
+        }));
+      };
+      renderTabs();
+      populateDiffContainer(diffView, activeItem.trialIndex - shown.n, activeItem.trialIndex);
+    }
+  }
 }
 
 function syncBodyState() {
@@ -505,6 +673,7 @@ function syncBodyState() {
   const shown = session?.settings || settings;
   document.body.dataset.state = phase;
   document.body.dataset.level = String(shown.level);
+  document.body.dataset.kidMode = String(shown.level === 1);
   document.body.dataset.trial = String(session ? session.trialIndex + 1 : 0);
   document.body.dataset.solved = String(isSolved());
   document.body.dataset.steps = String(playState ? playState.step : 0);
@@ -614,6 +783,8 @@ function startSession(customSettings = null, customSeed = null) {
   }
   stopped = false;
   pauseReason = '';
+  sessionMazes.clear();
+  lastDiffSignature = '';
   session = createSession({ settings, seed: customSeed || makeSeed() });
   resetPlayStateForCurrentMaze();
   dockSignature = '';

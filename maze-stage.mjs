@@ -16,7 +16,7 @@
 
 import {
   getWorld, projectManifoldPoint, drawWorldBackdrop, buildMechanicElevationField,
-} from './maze-worlds.mjs?v=cv6';
+} from './maze-worlds.mjs?v=cv8';
 
 const TAU = Math.PI * 2;
 const PARTICLE_POOL_SIZE = 360;
@@ -47,19 +47,22 @@ function drawStar(ctx, cx, cy, outerR, innerR, points = 5, rot = -Math.PI / 2) {
 }
 
 export class MazeStage {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas ? canvas.getContext('2d') : null;
+    this.mini = Boolean(options.mini);
     this.maze = null;
     this.playState = null;
     this.route = [];
     this.partnerRoute = [];
+    this.demoPath = null;
+    this.demoPartnerPath = null;
     this.phase = 'ready';
     this.morphMode = 'living';
     this.level = 1;
 
-    this.width = 520;
-    this.height = 520;
+    this.width = this.mini ? 220 : 520;
+    this.height = this.mini ? 220 : 520;
     this.dpr = 1;
     this.rafId = 0;
     this.time = 0;
@@ -71,8 +74,9 @@ export class MazeStage {
     this.sentinelUV = null;
     this.lastMazeRef = null;
 
-    // Tactile kinesthetics: spring hop + micro trauma recoil + shockwave ripples
+    // Tactile kinesthetics: spring hop + inter-trial 3D manifold morph + trauma recoil + ripples
     this.hopAge = 1;
+    this.transitionAge = 1;
     this.shakeTime = 0;
     this.shakeAmp = 0;
     this.ripples = [];
@@ -81,7 +85,7 @@ export class MazeStage {
 
     // Zero-GC fixed particle pool (360 sparks)
     this.particles = Array.from({ length: PARTICLE_POOL_SIZE }, () => ({
-      alive: false, u: 0, v: 0, vu: 0, vv: 0, z: 0, vz: 0, life: 0, maxLife: 1, size: 2, color: '#fbbf24',
+      alive: false, u: 0, v: 0, vu: 0, vv: 0, z: 0, vz: 0, life: 0, maxLife: 1, size: 2, color: '#38bdf8',
     }));
     this.particleCursor = 0;
 
@@ -97,12 +101,12 @@ export class MazeStage {
   getMotionScale() {
     if (this.reducedMotion || this.morphMode === 'flat') return 0;
     if (this.morphMode === 'calm') return 0.42;
-    return 1;
+    return this.mini ? 0.65 : 1;
   }
 
   getViewport() {
-    const pad = Math.min(this.width, this.height) * 0.115;
-    const half = Math.max(44, (Math.min(this.width, this.height) * 0.5) - pad);
+    const pad = Math.min(this.width, this.height) * (this.mini ? 0.1 : 0.115);
+    const half = Math.max(36, (Math.min(this.width, this.height) * 0.5) - pad);
     let ox = 0;
     let oy = 0;
     if (this.shakeTime > 0 && !this.reducedMotion) {
@@ -115,8 +119,10 @@ export class MazeStage {
   resize() {
     if (!this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
-    const cssW = Math.max(240, Math.round(rect.width || this.canvas.clientWidth || 520));
-    const cssH = Math.max(240, Math.round(rect.height || this.canvas.clientHeight || 520));
+    const minDim = this.mini ? 150 : 240;
+    const fallback = this.mini ? 220 : 520;
+    const cssW = Math.max(minDim, Math.round(rect.width || this.canvas.clientWidth || fallback));
+    const cssH = Math.max(minDim, Math.round(rect.height || this.canvas.clientHeight || fallback));
     const dpr = Math.min(2, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1);
     if (cssW === this.width && cssH === this.height && dpr === this.dpr) return;
     this.width = cssW;
@@ -126,25 +132,35 @@ export class MazeStage {
     this.canvas.height = Math.round(cssH * dpr);
   }
 
-  setState({ maze = null, playState = null, route = [], partnerRoute = [], phase = 'ready', morphMode = 'living', level = 1 } = {}) {
+  setState({
+    maze = null, playState = null, route = [], partnerRoute = [],
+    demoPath = null, demoPartnerPath = null,
+    phase = 'ready', morphMode = 'living', level = 1,
+  } = {}) {
     this.maze = maze;
     this.playState = playState;
     this.route = route || [];
     this.partnerRoute = partnerRoute || [];
+    this.demoPath = demoPath || null;
+    this.demoPartnerPath = demoPartnerPath || null;
     this.phase = phase;
     this.morphMode = morphMode || 'living';
     this.level = level || maze?.level || 1;
 
     if (maze !== this.lastMazeRef) {
+      const hadPrev = Boolean(this.lastMazeRef);
       this.lastMazeRef = maze;
       this.ripples.length = 0;
       this.prismWave = null;
       this.hopAge = 1;
+      // Trigger silky inter-trial 3D manifold morph wave when switching worlds!
+      this.transitionAge = (!this.mini && !this.reducedMotion && hadPrev) ? 0 : 1;
       if (maze) {
         const [su, sv] = cellToUV(maze.start, maze.size);
         this.avatarUV = [su, sv];
         this.partnerUV = maze.mechanics?.partner ? cellToUV(maze.mechanics.partner.start, maze.size) : null;
         this.sentinelUV = maze.mechanics?.sentinel?.rail?.length ? cellToUV(maze.mechanics.sentinel.rail[0], maze.size) : null;
+        this.spawnRipple(0, 0, hadPrev ? 1.35 : 0.9, '#38bdf8');
         this.spawnRipple(su, sv, 0.9, '#fbbf24');
       } else {
         this.avatarUV = null;
@@ -259,6 +275,10 @@ export class MazeStage {
     this.lastFrame = performance.now();
     const tick = now => {
       if (!this.running) return;
+      if (this.mini && (now - this.lastFrame) < 33) {
+        this.rafId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrame) / 1000));
       this.lastFrame = now;
       this.time += dt;
@@ -282,6 +302,9 @@ export class MazeStage {
   updateSimulation(dt) {
     const lerpRate = Math.min(1, dt * 17);
     this.hopAge = Math.min(1, this.hopAge + dt * 4.8);
+    if (this.transitionAge < 1) {
+      this.transitionAge = Math.min(1, this.transitionAge + dt * 2.25);
+    }
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
       this.shakeAmp *= Math.pow(0.04, dt);
@@ -367,7 +390,12 @@ export class MazeStage {
     drawWorldBackdrop(ctx, this.width, this.height, t, world, motionScale);
 
     // 2. Project floor vertices (zOffset = 0) AND extruded 3D wall crowns (zOffset = wallH)
-    const wallH = motionScale === 0 ? 0.055 : (isKidLevel ? 0.095 : 0.115);
+    // Inter-trial 3D manifold morph springs walls cleanly upward from the morphing floor!
+    const morphEase = this.transitionAge >= 1
+      ? 1
+      : 1 - Math.pow(1 - this.transitionAge, 3);
+    const baseWallH = motionScale === 0 ? 0.055 : (isKidLevel ? 0.095 : 0.118);
+    const wallH = baseWallH * (0.18 + 0.82 * morphEase);
     const gridCount = (size + 1) * (size + 1);
     const floorVerts = new Array(gridCount);
     const crownVerts = new Array(gridCount);
@@ -375,8 +403,11 @@ export class MazeStage {
       for (let gx = 0; gx <= size; gx += 1) {
         const [u, v] = cornerToUV(gx, gy, size);
         const idx = gy * (size + 1) + gx;
-        floorVerts[idx] = projectManifoldPoint(u, v, t, pres, vp, this.ripples, motionScale, elevationField, 0);
-        crownVerts[idx] = projectManifoldPoint(u, v, t, pres, vp, this.ripples, motionScale, elevationField, wallH);
+        const morphBoost = this.transitionAge < 1
+          ? Math.sin(Math.max(0, 1 - Math.abs(Math.hypot(u, v) - this.transitionAge * 1.65) * 2.4) * Math.PI) * 0.055 * (1 - this.transitionAge)
+          : 0;
+        floorVerts[idx] = projectManifoldPoint(u, v, t, pres, vp, this.ripples, motionScale, elevationField, morphBoost);
+        crownVerts[idx] = projectManifoldPoint(u, v, t, pres, vp, this.ripples, motionScale, elevationField, wallH + morphBoost);
       }
     }
     const fVert = (gx, gy) => floorVerts[gy * (size + 1) + gx];
@@ -658,17 +689,37 @@ export class MazeStage {
     // 10. Draw Interactive Mechanics Nodes on the floor
     this.drawMechanics(ctx, cellCenterMap, m, state, stepSize, t, world, isKidLevel);
 
-    // 11. Draw Traced Luminous Ribbon Trail (Primary + Partner)
-    this.drawTrail(ctx, this.route, cellCenterMap, '#34d399', '#fde047', t, false);
-    if (this.partnerRoute && this.partnerRoute.length > 1) {
-      this.drawTrail(ctx, this.partnerRoute, cellCenterMap, '#f472b6', '#f0abfc', t, true);
+    // 10b. Tactile Step-Lookahead Cues on open neighbors of the live Explorer Orb
+    if (!this.mini && this.phase === 'playing') {
+      this.drawLookaheadCues(ctx, cellCenterMap, m, state, size, stepSize, t);
+    }
+
+    // 11. Draw Traced Luminous Ribbon Trail (Primary + Partner, or Animated Demo Route in mini examples!)
+    const activeRoute = (this.demoPath && this.demoPath.length > 1) ? this.demoPath : this.route;
+    const activePartnerRoute = (this.demoPartnerPath && this.demoPartnerPath.length > 1) ? this.demoPartnerPath : this.partnerRoute;
+    this.drawTrail(ctx, activeRoute, cellCenterMap, '#34d399', '#fde047', t, false);
+    if (activePartnerRoute && activePartnerRoute.length > 1) {
+      this.drawTrail(ctx, activePartnerRoute, cellCenterMap, '#f472b6', '#f0abfc', t, true);
     }
 
     // 12. Start Marker & Goal Beacon (Kid-friendly Rainbow Star on L1; crisp beacon on L2–L12)
     this.drawStartAndGoals(ctx, cellCenterMap, stepSize, t, m, isKidLevel);
 
-    // 13. TRUE DEPTH-SORTED 3D EXTRUDED LUMINOUS WALLS (12 Architectural Styles!)
+    // 13. TRUE DIRECTIONAL-LIT 3D EXTRUDED WALLS + CAST FLOOR SHADOWS (12 Architectural Styles!)
     this.drawExtrudedWalls3D(ctx, size, active, fVert, cVert, world, pres.wallStyle || 0, t);
+
+    // 13b. Inter-trial expanding 3D morph ring during world transitions
+    if (this.transitionAge < 1) {
+      const rRing = this.transitionAge * vp.half * 1.65;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(vp.cx, vp.cy, rRing, 0, TAU);
+      ctx.strokeStyle = world.accent || '#38bdf8';
+      ctx.globalAlpha = (1 - this.transitionAge) * 0.55;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 14. Double-Helix Elevated 3D Bezier Warp Portals arching cleanly ABOVE the 3D walls!
     if (m.portals && m.portals.length) {
@@ -835,17 +886,39 @@ export class MazeStage {
       ctx.restore();
     }
 
-    // 17. Explorer Orb Avatar (with spring-damped 3D hop & squash-and-stretch!)
+    // 17. Explorer Orb Avatar (or Animated Ghost Runner in Worked Examples!)
     const hopLift = this.hopAge < 1 ? Math.sin(this.hopAge * Math.PI) * 0.085 : 0;
     const squashX = this.hopAge < 1 ? 1 + Math.sin(this.hopAge * Math.PI * 2) * 0.12 : 1;
     const squashY = this.hopAge < 1 ? 1 - Math.sin(this.hopAge * Math.PI * 2) * 0.1 : 1;
-    if (this.avatarUV) {
-      const ap = projectUV(this.avatarUV[0], this.avatarUV[1], 0.055 + hopLift);
-      this.drawAvatar(ctx, ap, stepSize, t, isKidLevel, '#ffd166', '#34d399', m.partner ? 'α' : null, squashX, squashY);
-    }
-    if (m.partner && this.partnerUV) {
-      const bp = projectUV(this.partnerUV[0], this.partnerUV[1], 0.055 + hopLift);
-      this.drawAvatar(ctx, bp, stepSize, t, false, '#f472b6', '#fbbf24', 'β', squashX, squashY);
+    if (this.demoPath && this.demoPath.length > 1) {
+      const cycle = (t * 0.42) % 1;
+      const segF = cycle * (this.demoPath.length - 1);
+      const idx0 = Math.min(this.demoPath.length - 2, Math.floor(segF));
+      const frac = segF - idx0;
+      const [u0, v0] = cellToUV(this.demoPath[idx0], size);
+      const [u1, v1] = cellToUV(this.demoPath[idx0 + 1], size);
+      const gu = u0 + (u1 - u0) * frac;
+      const gv = v0 + (v1 - v0) * frac;
+      const gp = projectUV(gu, gv, 0.06 + Math.sin(frac * Math.PI) * 0.04);
+      this.drawAvatar(ctx, gp, stepSize, t, isKidLevel, '#ffd166', '#34d399', m.partner ? 'α' : null, 1, 1);
+      if (this.demoPartnerPath && this.demoPartnerPath.length > 1) {
+        const pSegF = cycle * (this.demoPartnerPath.length - 1);
+        const pIdx = Math.min(this.demoPartnerPath.length - 2, Math.floor(pSegF));
+        const pFrac = pSegF - pIdx;
+        const [pu0, pv0] = cellToUV(this.demoPartnerPath[pIdx], size);
+        const [pu1, pv1] = cellToUV(this.demoPartnerPath[pIdx + 1], size);
+        const pp = projectUV(pu0 + (pu1 - pu0) * pFrac, pv0 + (pv1 - pv0) * pFrac, 0.06);
+        this.drawAvatar(ctx, pp, stepSize, t, false, '#f472b6', '#fbbf24', 'β', 1, 1);
+      }
+    } else {
+      if (this.avatarUV) {
+        const ap = projectUV(this.avatarUV[0], this.avatarUV[1], 0.055 + hopLift);
+        this.drawAvatar(ctx, ap, stepSize, t, isKidLevel, '#ffd166', '#34d399', m.partner ? 'α' : null, squashX, squashY);
+      }
+      if (m.partner && this.partnerUV) {
+        const bp = projectUV(this.partnerUV[0], this.partnerUV[1], 0.055 + hopLift);
+        this.drawAvatar(ctx, bp, stepSize, t, false, '#f472b6', '#fbbf24', 'β', squashX, squashY);
+      }
     }
 
     // 18. Pooled 360-Particle 3D Spark Field
@@ -882,7 +955,69 @@ export class MazeStage {
   }
 
   /**
-   * True depth-sorted 3D extruded luminous walls rising vertically from floor -> crown!
+   * Tactile step-lookahead directional chevrons on open neighbors of the live Explorer Orb.
+   * Color-codes Tide Gate next-beat state (emerald = OPEN next, coral = LOCKED next).
+   */
+  drawLookaheadCues(ctx, cellCenterMap, m, state, size, stepSize, t) {
+    const cur = state?.cell;
+    if (!Number.isInteger(cur) || !this.maze?.cells?.[cur]) return;
+    const pCur = cellCenterMap.get(cur);
+    if (!pCur) return;
+    const walls = this.maze.cells[cur].walls;
+    const deltas = [
+      [0, -1], [1, 0], [0, 1], [-1, 0],
+    ];
+    const col = cur % size;
+    const row = Math.floor(cur / size);
+    const pulse = 0.45 + 0.35 * Math.sin(t * 4.5);
+
+    for (let d = 0; d < 4; d += 1) {
+      if (walls[d]) continue;
+      const nc = col + deltas[d][0];
+      const nr = row + deltas[d][1];
+      if (nc < 0 || nc >= size || nr < 0 || nr >= size) continue;
+      const nb = nr * size + nc;
+      // Don't invite into static Ember hazard
+      if (m.hazards?.some(h => h.cell === nb && (!h.period || h.period <= 1))) continue;
+      const pNb = cellCenterMap.get(nb);
+      if (!pNb) continue;
+
+      let cueColor = '#7dd3fc';
+      const gate = m.gates?.find(g => g.cell === nb);
+      if (gate) {
+        if (gate.period && gate.period > 1) {
+          const openNext = gate.openPhases.includes((state.step + 1) % gate.period);
+          cueColor = openNext ? '#34d399' : '#fb7185';
+        } else if (Number.isInteger(gate.openOnSwitch)) {
+          const unlocked = (state.switchMask & (1 << gate.openOnSwitch)) !== 0;
+          cueColor = unlocked ? '#34d399' : '#fbbf24';
+        }
+      }
+
+      const mx = pCur.x + (pNb.x - pCur.x) * 0.46;
+      const my = pCur.y + (pNb.y - pCur.y) * 0.46;
+      const angle = Math.atan2(pNb.y - pCur.y, pNb.x - pCur.x);
+      const sz = Math.max(4.5, stepSize * 0.095);
+
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(angle);
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = cueColor;
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.6, -sz);
+      ctx.lineTo(sz * 0.65, 0);
+      ctx.lineTo(-sz * 0.6, sz);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /**
+   * True depth-sorted, directional-lit 3D extruded luminous walls with cast floor shadows!
    */
   drawExtrudedWalls3D(ctx, size, active, fVert, cVert, world, wallStyle, t) {
     const drawn = new Set();
@@ -919,16 +1054,45 @@ export class MazeStage {
     // Painter's back-to-front depth sort
     segments.sort((a, b) => a.avgZ - b.avgZ);
 
-    const shimmer = 0.82 + 0.18 * Math.sin(t * 2.4);
+    const k = this.mini ? 0.72 : 1;
+    const shimmer = 0.84 + 0.16 * Math.sin(t * 2.4);
     const beamColor = style % 3 === 1 ? world.accent2 : world.wall;
-    const baseWidth = style === 2 ? 3.8 : style === 5 ? 2.6 : 3.1;
+    const baseWidth = (style === 2 ? 3.8 : style === 5 ? 2.6 : 3.1) * k;
+
+    // Upper-left directional key light L = (-0.64, -0.77) -> cast floor shadow toward (+6.5, +8.5)
+    const lx = -0.64;
+    const ly = -0.77;
+    const sdx = 6.5 * k;
+    const sdy = 8.5 * k;
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    // Pass 1: Soft directional cast floor shadows projected beneath all 3D walls
+    ctx.fillStyle = 'rgba(2, 8, 20, 0.30)';
+    for (let i = 0; i < segments.length; i += 1) {
+      const { fa, fb } = segments[i];
+      ctx.beginPath();
+      ctx.moveTo(fa.x, fa.y);
+      ctx.lineTo(fb.x, fb.y);
+      ctx.lineTo(fb.x + sdx, fb.y + sdy);
+      ctx.lineTo(fa.x + sdx, fa.y + sdy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Pass 2: Painter-sorted directional-lit 3D wall faces + specular top bevels
     for (let i = 0; i < segments.length; i += 1) {
       const { fa, fb, ca, cb } = segments[i];
+
+      // Compute 2D face normal for directional shading
+      const dx = fb.x - fa.x;
+      const dy = fb.y - fa.y;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const nx = -dy / len;
+      const ny = dx / len;
+      const sunDot = Math.abs(nx * lx + ny * ly); // 0..1 grazing to sunlit
 
       // 1. Translucent 3D extruded wall body quad
       ctx.beginPath();
@@ -937,15 +1101,24 @@ export class MazeStage {
       ctx.lineTo(cb.x, cb.y);
       ctx.lineTo(ca.x, ca.y);
       ctx.closePath();
-      ctx.fillStyle = `${beamColor}2c`;
+      ctx.fillStyle = `${beamColor}30`;
       ctx.fill();
 
-      // 2. Subtle base contact shadow line on floor
+      // Directional light glaze (sunlit faces brighten, oblique faces deepen cleanly)
+      if (sunDot > 0.45) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${(sunDot - 0.45) * 0.28})`;
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(4, 14, 28, ${(0.45 - sunDot) * 0.42})`;
+        ctx.fill();
+      }
+
+      // 2. Subtle base contact occlusion line on floor
       ctx.beginPath();
       ctx.moveTo(fa.x, fa.y);
       ctx.lineTo(fb.x, fb.y);
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.42)';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(2, 10, 22, 0.48)';
+      ctx.lineWidth = 2.1 * k;
       ctx.stroke();
 
       // 3. Vertical architectural edge pillars
@@ -954,16 +1127,16 @@ export class MazeStage {
       ctx.lineTo(ca.x, ca.y);
       ctx.moveTo(fb.x, fb.y);
       ctx.lineTo(cb.x, cb.y);
-      ctx.strokeStyle = `${beamColor}52`;
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `${beamColor}5c`;
+      ctx.lineWidth = 1.4 * k;
       ctx.stroke();
 
       // 4. Outer luminous crown aura
       ctx.beginPath();
       ctx.moveTo(ca.x, ca.y);
       ctx.lineTo(cb.x, cb.y);
-      ctx.strokeStyle = `${beamColor}3a`;
-      ctx.lineWidth = baseWidth + 4.2;
+      ctx.strokeStyle = `${beamColor}3d`;
+      ctx.lineWidth = baseWidth + 4.0 * k;
       ctx.stroke();
 
       // 5. Crisp glowing architectural top rail
@@ -971,7 +1144,7 @@ export class MazeStage {
       ctx.moveTo(ca.x, ca.y);
       ctx.lineTo(cb.x, cb.y);
       if (style === 5 || style === 11) {
-        ctx.setLineDash([8, 4]);
+        ctx.setLineDash([8 * k, 4 * k]);
         ctx.lineDashOffset = -t * 14;
       }
       ctx.strokeStyle = beamColor;
@@ -979,13 +1152,24 @@ export class MazeStage {
       ctx.lineWidth = baseWidth;
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // 6. Specular highlight filament along sunlit crown edges
+      if (sunDot > 0.5 && !this.mini) {
+        ctx.beginPath();
+        ctx.moveTo(ca.x, ca.y);
+        ctx.lineTo(cb.x, cb.y);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+        ctx.globalAlpha = sunDot * 0.72;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
 
-      // 6. Corner crown jewel on crystalline/circuit wall styles
-      if (style === 1 || style === 4 || style === 8) {
+      // 7. Corner crown jewel on crystalline/circuit wall styles
+      if ((style === 1 || style === 4 || style === 8) && !this.mini) {
         ctx.beginPath();
         ctx.arc(ca.x, ca.y, 2.3, 0, TAU);
-        ctx.fillStyle = '#fffbeb';
+        ctx.fillStyle = '#f0f9ff';
         ctx.fill();
       }
     }

@@ -14,7 +14,7 @@ import {
   OPP, makeRng, gridNext, dirBetween, blankCells, openEdge, carvePath,
   dihedralStepShape, buildWorldPresentation, applyRandomDihedral,
   solveMazeStrategy, enumerateDihedralPaths, addScenicContext,
-} from './relational-core.mjs?v=cv7';
+} from './relational-core.mjs?v=cv8';
 
 function dihedralDirSeq(dirs) {
   if (!dirs || dirs.length < 2) return '';
@@ -373,8 +373,9 @@ export function buildLevel10Maze(spec, seed, sourceMaze = null) {
   carvePath(cells, size, betaPath);
 
   const used = new Set([...alphaPath, ...betaPath]);
+  const hazards = [];
 
-  // Add tactical decoy dead-end branches in Alpha's top chamber (rows 0..2) and Beta's bottom chamber (rows 4..6)
+  // Add tactical decoy branches in Alpha's chamber (rows 0..2) and Beta's chamber (rows 4..6)
   // NEVER open off betaPath's final cell on stall-align so the wall-stall remains crisp!
   const addChamberBranches = (path, rowMin, rowMax, forbidLast) => {
     const limit = forbidLast ? path.length - 1 : path.length;
@@ -395,6 +396,74 @@ export function buildLevel10Maze(spec, seed, sourceMaze = null) {
   };
   addChamberBranches(alphaPath, 0, 2, true);
   addChamberBranches(betaPath, 4, 6, true);
+
+  // Shared-Arena Cooperative Bridge across row 3: unify Alpha & Beta into ONE cohesive 7x7 architectural arena
+  // Guard crossing entry cells with Ember hazards so neither agent leaks across into the other's track,
+  // and NEVER open off betaPath's last cell so stall-align stays 100% crisp!
+  const betaLast = betaPath[betaPath.length - 1];
+  const alphaLast = alphaPath[alphaPath.length - 1];
+  const topFrontiers = [];
+  const botFrontiers = [];
+  for (let col = 0; col < size; col += 1) {
+    // Find deepest Alpha-side cell in this column (row 2 down to 0)
+    for (let r = 2; r >= 0; r -= 1) {
+      const cell = r * size + col;
+      if (used.has(cell)) {
+        if (cell !== alphaLast) topFrontiers.push({ row: r, col, cell });
+        break;
+      }
+    }
+    // Find highest Beta-side cell in this column (row 4 up to 6)
+    for (let r = 4; r <= 6; r += 1) {
+      const cell = r * size + col;
+      if (used.has(cell)) {
+        if (cell !== betaLast) botFrontiers.push({ row: r, col, cell });
+        break;
+      }
+    }
+  }
+  const addHazardUnique = cell => {
+    if (!hazards.some(h => h.cell === cell)) hazards.push({ cell, kind: 'ember' });
+  };
+  if (topFrontiers.length && botFrontiers.length) {
+    let best = null;
+    let bestScore = Infinity;
+    for (const tf of topFrontiers) {
+      for (const bf of botFrontiers) {
+        const score = Math.abs(tf.col - bf.col) * 2 + (3 - tf.row) + (bf.row - 3);
+        if (score < bestScore) {
+          bestScore = score;
+          best = [tf, bf];
+        }
+      }
+    }
+    const [tf, bf] = best;
+    // Vertical shaft down from Alpha frontier to row 3
+    for (let r = tf.row; r < 3; r += 1) {
+      const a = r * size + tf.col;
+      const b = (r + 1) * size + tf.col;
+      openEdge(cells, size, a, b);
+      used.add(b);
+    }
+    // Vertical shaft up from Beta frontier to row 3
+    for (let r = bf.row; r > 3; r -= 1) {
+      const a = r * size + bf.col;
+      const b = (r - 1) * size + bf.col;
+      openEdge(cells, size, a, b);
+      used.add(b);
+    }
+    // Horizontal central promenade across row 3 connecting both shafts
+    const cMin = Math.min(tf.col, bf.col);
+    const cMax = Math.max(tf.col, bf.col);
+    for (let c = cMin; c <= cMax; c += 1) {
+      const cell = 3 * size + c;
+      used.add(cell);
+      if (c < cMax) openEdge(cells, size, cell, 3 * size + c + 1);
+    }
+    // Guard entry cells leaving Alpha and Beta with Embers so neither agent can stray into the bridge
+    addHazardUnique((tf.row + 1) * size + tf.col);
+    addHazardUnique((bf.row - 1) * size + bf.col);
+  }
 
   const switches = [];
   const gates = [];
@@ -417,7 +486,7 @@ export function buildLevel10Maze(spec, seed, sourceMaze = null) {
     end: alphaPath[alphaPath.length - 1],
     alternateEnd: null,
     mechanics: {
-      hazards: [],
+      hazards,
       switches,
       gates,
       partner: {

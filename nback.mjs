@@ -1,8 +1,8 @@
-import { makeRng } from './engine.mjs?v=cv7';
+import { makeRng } from './engine.mjs?v=cv8';
 import {
   MIN_LEVEL, MAX_LEVEL,
   createPatternMaze, extractPattern, patternsMatch, patternKey,
-} from './relational.mjs?v=cv7';
+} from './relational.mjs?v=cv8';
 
 export const DEFAULT_KEYS = Object.freeze(['a']);
 export const DEFAULT_SETTINGS = Object.freeze({

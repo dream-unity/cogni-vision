@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#110d0a">
+  <meta name="theme-color" content="#cdeaff">
   <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="MazeVision combines living 3D extruded morphing mazes, cyclic tactical route planning, and relational N-back memory across 12 escalating levels.">
   <title>MazeVision · CogniVision · Philosophy of Intelligence</title>
   <link rel="icon" type="image/svg+xml" href="../icon.svg">
-  <link rel="stylesheet" href="../game.css?v=cv7">
-  <script type="module" src="../game.mjs?v=cv7"></script>
+  <link rel="stylesheet" href="../game.css?v=cv8">
+  <script type="module" src="../game.mjs?v=cv8"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -225,21 +225,23 @@
           </section>
 
           <section class="guide-card">
-            <p class="eyebrow">What to compare</p>
+            <p class="eyebrow" id="guide-eyebrow">What to compare</p>
             <h3 id="guide-title">Level 1 · Bright Path</h3>
+            <div id="kid-quest-strip" class="kid-quest-strip" hidden aria-label="Visual goal steps"></div>
             <p id="guide-summary" class="guide-copy"></p>
-            <details class="guide-details">
+            <details class="guide-details" id="guide-details">
               <summary>Exact matching parts</summary>
               <ol id="guide-parts" class="guide-parts"></ol>
             </details>
-            <button id="guide-examples-btn" class="text-button" type="button">See visual examples for this level</button>
+            <button id="guide-examples-btn" class="text-button" type="button">See animated 3D examples</button>
           </section>
 
           <section class="feedback-card" aria-live="polite">
-            <p class="eyebrow">The N-back comparison</p>
+            <p class="eyebrow" id="comparison-eyebrow">The N-back comparison</p>
             <h3 id="comparison-heading">Encode this strategy first.</h3>
             <p id="position-status" class="feedback-copy">Solve the board and remember the required parts. This first maze has no earlier comparison yet.</p>
             <p id="last-trial-feedback" class="last-feedback" hidden></p>
+            <div id="nback-diff-panel" class="nback-diff-panel" hidden></div>
           </section>
         </aside>
       </div>
@@ -303,6 +305,12 @@
           <strong id="progression-title">Next session: 1-back</strong>
           <p id="progression-detail"></p>
         </div>
+
+        <section id="summary-replay" class="summary-replay" hidden aria-label="Visual N-back comparison replay">
+          <p class="eyebrow">Visual N-back mismatch &amp; match replay</p>
+          <div id="summary-trial-tabs" class="summary-trial-tabs"></div>
+          <div id="summary-diff-view" class="nback-diff-panel"></div>
+        </section>
 
         <div class="summary-actions">
           <button id="summary-restart" class="primary-button" type="button" data-start="true">Play again</button>

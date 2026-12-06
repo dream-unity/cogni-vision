@@ -5,9 +5,10 @@
 
 import {
   MIN_LEVEL, MAX_LEVEL, createPatternMaze, extractPattern, patternsMatch,
-  getLevelRule, describePattern, inspectMaze,
-} from './relational.mjs?v=cv7';
-import { mazeSvg } from './drawing.mjs?v=cv7';
+  getLevelRule, describePattern, inspectMaze, createInitialPlayState,
+} from './relational.mjs?v=cv8';
+import { mazeSvg } from './drawing.mjs?v=cv8';
+import { MazeStage } from './maze-stage.mjs?v=cv8';
 
 const galleries = new WeakMap();
 const LEVEL_COUNT = MAX_LEVEL;
@@ -122,7 +123,36 @@ function element(doc, tag, className, text) {
   return node;
 }
 
-function createPair(doc, example, showPaths) {
+function mountMiniBoard(doc, container, maze, pattern, showPaths, idSuffix, miniStages) {
+  const canCanvas = typeof HTMLCanvasElement !== 'undefined' && typeof doc.createElement === 'function';
+  if (canCanvas && Array.isArray(miniStages)) {
+    const canvas = doc.createElement('canvas');
+    canvas.className = 'example-canvas';
+    canvas.width = 240;
+    canvas.height = 240;
+    canvas.setAttribute('aria-label', `Animated 3D preview for ${idSuffix}`);
+    container.append(canvas);
+    if (canvas.getContext?.('2d')) {
+      const stage = new MazeStage(canvas, { mini: true });
+      const solved = pattern?.solved || null;
+      stage.setState({
+        maze,
+        playState: createInitialPlayState(maze),
+        demoPath: showPaths && solved?.path ? solved.path : null,
+        demoPartnerPath: showPaths && solved?.partnerPath ? solved.partnerPath : null,
+        phase: 'playing',
+        morphMode: 'living',
+        level: maze.level || 1,
+      });
+      stage.start();
+      miniStages.push(stage);
+      return;
+    }
+  }
+  container.innerHTML = exampleMazeSvg(maze, idSuffix, { showSolution: showPaths });
+}
+
+function createPair(doc, example, showPaths, miniStages) {
   const article = element(doc, 'article', 'worked-pair');
   article.dataset.exampleId = example.id;
 
@@ -135,15 +165,15 @@ function createPair(doc, example, showPaths) {
   const purpose = element(doc, 'p', 'pair-purpose', example.title);
   const boards = element(doc, 'div', 'pair-boards');
 
-  for (const [label, maze] of [['Earlier maze', example.earlier], ['Current maze', example.current]]) {
+  const entries = [
+    ['Earlier maze', example.earlier, example.earlierPattern, 'earlier'],
+    ['Current maze', example.current, example.currentPattern, 'current'],
+  ];
+  for (const [label, maze, pat, suffix] of entries) {
     const figure = element(doc, 'figure', 'pair-board');
     figure.append(element(doc, 'figcaption', '', label));
     const drawing = element(doc, 'div', 'example-board');
-    drawing.innerHTML = exampleMazeSvg(
-      maze,
-      `${example.id}-${label === 'Earlier maze' ? 'earlier' : 'current'}`,
-      { showSolution: showPaths },
-    );
+    mountMiniBoard(doc, drawing, maze, pat, showPaths, `${example.id}-${suffix}`, miniStages);
     figure.append(drawing);
     boards.append(figure);
   }
@@ -197,8 +227,18 @@ export function renderWorkedExamples(container, options = {}) {
   if (existing) { existing.select(level); return; }
 
   const doc = container.ownerDocument;
-  const state = { level, showPaths: true, cache: new Map() };
+  const state = { level, showPaths: true, cache: new Map(), miniStages: [] };
   container.classList.add('layered-gallery');
+
+  const stopStages = () => {
+    for (const s of state.miniStages) s.destroy();
+    state.miniStages.length = 0;
+  };
+
+  const parentDialog = typeof container.closest === 'function' ? container.closest('dialog') : null;
+  if (parentDialog) {
+    parentDialog.addEventListener('close', () => stopStages());
+  }
 
   const picker = element(doc, 'div', 'example-level-picker');
   picker.setAttribute('role', 'group');
@@ -216,8 +256,8 @@ export function renderWorkedExamples(container, options = {}) {
   const toggle = element(doc, 'input');
   toggle.type = 'checkbox';
   toggle.checked = true;
-  toggleLabel.append(toggle, doc.createTextNode('Show winning route'));
-  const total = element(doc, 'span', 'example-total', '36 verified comparisons across 12 levels');
+  toggleLabel.append(toggle, doc.createTextNode('Animate winning route'));
+  const total = element(doc, 'span', 'example-total', '36 live 3D comparisons across 12 levels');
   toolbar.append(toggleLabel, total);
 
   const routeLegend = element(doc, 'p', 'example-path-key');
@@ -225,6 +265,7 @@ export function renderWorkedExamples(container, options = {}) {
   cards.setAttribute('aria-live', 'polite');
 
   function render() {
+    stopStages();
     const rule = getLevelRule(state.level);
     title.textContent = `Level ${state.level} · ${rule.name}`;
     description.textContent = rule.description;
@@ -234,16 +275,16 @@ export function renderWorkedExamples(container, options = {}) {
     }
     routeLegend.textContent = state.showPaths
       ? (state.level === 1
-        ? 'Green shows the safe Orb path from IN to OUT. Watch for the Ember (!) and see whether the Star Shortcut (★) or Golden Key (S1) wins.'
+        ? 'Watch the glowing Explorer Orb glide safely around the Ember. Compare whether the Star Shortcut (★) or Golden Key wins.'
         : state.level === 10
-          ? 'Green shows Alpha’s route to α★; dashed magenta shows Beta’s coupled route to β★.'
-          : 'Green shows the optimal winning route through the live mechanics. Dotted purple curves show Warp jumps.')
-      : 'Routes are hidden so you can solve each strategy yourself first. Tick “Show winning route” to reveal them.';
+          ? 'Watch Alpha (green) and Beta (magenta) move together across the shared arena under their coupling law.'
+          : 'Watch the live 3D ghost Orb trace the optimal winning strategy across each morphing world.')
+      : 'Routes are hidden so you can solve each 3D strategy yourself first. Tick “Animate winning route” to reveal them.';
 
     if (!state.cache.has(state.level)) {
       state.cache.set(state.level, createWorkedExamples({ level: state.level }));
     }
-    cards.replaceChildren(...state.cache.get(state.level).map(ex => createPair(doc, ex, state.showPaths)));
+    cards.replaceChildren(...state.cache.get(state.level).map(ex => createPair(doc, ex, state.showPaths, state.miniStages)));
     container.dataset.exampleLevel = String(state.level);
     container.dataset.examplesReady = 'true';
   }
@@ -265,6 +306,28 @@ export function renderWorkedExamples(container, options = {}) {
 
   toggle.addEventListener('change', () => { state.showPaths = toggle.checked; render(); });
   container.replaceChildren(picker, lesson, toolbar, routeLegend, cards);
-  galleries.set(container, { select });
+  galleries.set(container, { select, stop: stopStages });
   render();
+}
+
+/**
+ * Render a compact Visual N-Back Relational Diff Card comparing `earlierMaze` (N mazes ago)
+ * against `currentMaze`, pinpointing every matched vs. diverged relational component!
+ */
+export function buildNbackDiffMarkup(earlierMaze, currentMaze, earlierLabel = 'N mazes ago', currentLabel = 'Current maze') {
+  if (!earlierMaze || !currentMaze) return null;
+  const first = extractPattern(earlierMaze);
+  const second = extractPattern(currentMaze);
+  if (!first || !second) return null;
+  const rule = getLevelRule(currentMaze.level || 1);
+  const rows = detailRows(first, second, rule);
+  const isMatch = patternsMatch(first, second);
+  return {
+    isMatch,
+    rows,
+    earlierLabel,
+    currentLabel,
+    earlierSvg: mazeSvg(earlierMaze, { idPrefix: 'diff-prev', showSolution: true, explain: false }),
+    currentSvg: mazeSvg(currentMaze, { idPrefix: 'diff-curr', showSolution: true, explain: false }),
+  };
 }
