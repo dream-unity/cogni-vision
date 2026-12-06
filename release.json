@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/dream-unity/cogni-vision",
-  "sourceCommit": "714963153f0500e8f81a124904ffe05566c2fd0b",
+  "sourceCommit": "9b4d6bcfb014aac77cec4f9d53449866d6da471a",
   "mountPath": "/cognivision/",
   "routes": [
     "/cognivision/",
