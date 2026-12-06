@@ -1,14 +1,11 @@
-import http from 'node:http';
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import { createServer } from 'node:http';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
-
-const PORT = Number(process.env.PORT) || 3000;
+const ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const HOST = process.env.HOST || '0.0.0.0';
+const PORT = Number(process.env.PORT || 3000);
 const MOUNT_PREFIX = '/cognivision';
 
 const MIME_TYPES = {
@@ -16,155 +13,117 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
-  '.cjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
   '.webp': 'image/webp',
+  '.gif': 'image/gif',
   '.ico': 'image/x-icon',
+  '.avif': 'image/avif',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
   '.mp3': 'audio/mpeg',
-  '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
-  '.txt': 'text/plain; charset=utf-8',
-  '.md': 'text/markdown; charset=utf-8',
+  '.opus': 'audio/opus',
+  '.wav': 'audio/wav',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
 };
 
-function getMimeType(filePath) {
-  const ext = path.extname(filePath).toLowerCase();
-  return MIME_TYPES[ext] || 'application/octet-stream';
-}
-
-function sendText(res, statusCode, message, method) {
-  const body = Buffer.from(message, 'utf8');
-  res.writeHead(statusCode, {
-    'Content-Type': 'text/plain; charset=utf-8',
-    'Content-Length': body.length,
-    'Cache-Control': 'no-store',
-  });
-  if (method === 'HEAD') {
-    res.end();
-  } else {
-    res.end(body);
+function stripMountPrefix(pathname) {
+  if (pathname === MOUNT_PREFIX) return '/';
+  if (pathname.startsWith(`${MOUNT_PREFIX}/`)) {
+    return pathname.slice(MOUNT_PREFIX.length);
   }
+  return pathname;
 }
 
-async function handleRequest(req, res) {
+function safeResolve(urlPathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPathname);
+  } catch {
+    return null;
+  }
+  const stripped = stripMountPrefix(decoded);
+  const cleaned = stripped.replace(/^\/+/, '');
+  const fullPath = resolve(ROOT, cleaned);
+  const rel = relative(ROOT, fullPath);
+  if (rel === '..' || rel.startsWith(`..${sep}`)) {
+    return null;
+  }
+  return fullPath;
+}
+
+const server = createServer((req, res) => {
   const method = req.method || 'GET';
   if (method !== 'GET' && method !== 'HEAD') {
-    sendText(res, 405, 'Method Not Allowed', method);
+    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Method Not Allowed');
     return;
   }
 
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(req.url || '/', 'http://localhost');
-  } catch {
-    sendText(res, 400, 'Bad Request', method);
+  const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const rawPathname = parsedUrl.pathname;
+  const resolved = safeResolve(rawPathname);
+
+  if (!resolved || !existsSync(resolved)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
     return;
   }
 
-  let pathname;
-  try {
-    pathname = decodeURIComponent(parsedUrl.pathname);
-  } catch {
-    sendText(res, 400, 'Bad Request', method);
-    return;
-  }
+  let targetPath = resolved;
+  const stats = statSync(targetPath);
 
-  if (pathname === MOUNT_PREFIX) {
-    res.writeHead(302, {
-      Location: `${MOUNT_PREFIX}/${parsedUrl.search}`,
-      'Cache-Control': 'no-store',
-    });
-    res.end();
-    return;
-  }
-
-  let relativePath = pathname;
-  if (relativePath.startsWith(`${MOUNT_PREFIX}/`)) {
-    relativePath = relativePath.slice(MOUNT_PREFIX.length);
-  }
-
-  const candidatePath = path.resolve(ROOT_DIR, `.${relativePath}`);
-  if (candidatePath !== ROOT_DIR && !candidatePath.startsWith(`${ROOT_DIR}${path.sep}`)) {
-    sendText(res, 403, 'Forbidden', method);
-    return;
-  }
-
-  let filePath = candidatePath;
-  let stat;
-  try {
-    stat = await fs.stat(filePath);
-  } catch {
-    sendText(res, 404, 'Not Found', method);
-    return;
-  }
-
-  if (stat.isDirectory()) {
-    if (!pathname.endsWith('/')) {
-      res.writeHead(302, {
-        Location: `${pathname}/${parsedUrl.search}`,
-        'Cache-Control': 'no-store',
-      });
+  if (stats.isDirectory()) {
+    if (!rawPathname.endsWith('/')) {
+      const redirectTo = `${rawPathname}/${parsedUrl.search}`;
+      res.writeHead(302, { Location: redirectTo });
       res.end();
       return;
     }
-
-    filePath = path.join(filePath, 'index.html');
-    try {
-      stat = await fs.stat(filePath);
-      if (!stat.isFile()) {
-        sendText(res, 404, 'Not Found', method);
-        return;
-      }
-    } catch {
-      sendText(res, 404, 'Not Found', method);
+    targetPath = join(targetPath, 'index.html');
+    if (!existsSync(targetPath) || !statSync(targetPath).isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
       return;
     }
-  } else if (!stat.isFile()) {
-    sendText(res, 404, 'Not Found', method);
+  } else if (!stats.isFile()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
     return;
   }
 
-  const data = await fs.readFile(filePath);
+  const ext = extname(targetPath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const fileStats = statSync(targetPath);
+
   res.writeHead(200, {
-    'Content-Type': getMimeType(filePath),
-    'Content-Length': data.length,
+    'Content-Type': contentType,
+    'Content-Length': fileStats.size,
     'Cache-Control': 'no-store',
   });
+
   if (method === 'HEAD') {
     res.end();
-  } else {
-    res.end(data);
+    return;
   }
-}
 
-const server = http.createServer((req, res) => {
-  handleRequest(req, res).catch((err) => {
-    console.error('Dev server request error:', err);
+  const stream = createReadStream(targetPath);
+  stream.on('error', () => {
     if (!res.headersSent) {
-      sendText(res, 500, 'Internal Server Error', req.method || 'GET');
-    } else {
-      res.end();
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
     }
+    res.end('Internal Server Error');
   });
+  stream.pipe(res);
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`CogniVision dev server listening on http://${HOST}:${PORT}`);
+  console.log(`CogniVision dev server running at http://${HOST}:${PORT}/ (also mounted at /cognivision/)`);
 });
-
-function shutdown() {
-  server.close(() => {
-    process.exit(0);
-  });
-}
-
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
