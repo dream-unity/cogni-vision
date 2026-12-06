@@ -21,10 +21,7 @@ the same website origin, with their existing saved settings and session keys.
 - `docs/`: historical design notes, the seven [project screenshots](docs/screenshots/) and the migration source inventory.
 - `catalogue-cover.svg` and `catalogue-card.css`: the illustration and styling used by the website’s games directory.
 
-This connection preserves the current games: MazeVision has twelve strategic
-worlds; NumberVision has six arithmetic pattern levels, including its expanded
-Level 1 rule pool. It does not activate the retained experimental NumberVision
-relational modules.
+MazeVision has twelve strategic worlds. NumberVision has twelve relational pattern levels and replays saved sessions from both earlier arithmetic engines.
 
 ## Development and checks
 
@@ -36,11 +33,7 @@ npm run build
 npm run test:current
 ```
 
-The current-game check covers both active games and the standalone website
-release. `npm test` also runs the preserved `numbervision-relational.test.cjs`:
-that earlier test expects a different twelve-level NumberVision implementation
-and already had thirteen failures before this repository was connected.
-See [migration and verification notes](docs/MIGRATION.md) for the baseline.
+Both test commands run the full suite, including relational NumberVision, legacy replay and release integrity.
 
 For local play, serve the parent directory with this repository mounted at
 `/cognivision/`, or serve the contents of `dist/web-release` under that path.
@@ -56,7 +49,7 @@ The stage links intentionally match the public website addresses.
    submodule. Its existing **Update site modules** workflow advances the
    reference and requests a GitHub Pages build.
 
-The website updater is scheduled four times per hour and can also run manually.
+Set the optional Actions secret `SITE_MODULES_TOKEN` here with Actions write access to the website repository for immediate dispatch after publication. The website updater also polls four times per hour and accepts manual runs.
 GitHub may delay scheduled runs. A commit on this repository is not live until
 the checked release and the website's Pages deployment have both completed.
 

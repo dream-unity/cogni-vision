@@ -12,16 +12,16 @@ import {
   L1_PATTERNS, L2_PATTERNS, L3_PATTERNS, L4_OPS, L5_OPS, L6_PATTERNS,
   extractLevel1, extractLevel2, extractLevel3, extractLevel4, extractLevel5, extractLevel6,
   findInstancesLow, pickFreshLowPattern, buildLureCandidatesLow, l1ShapeDistance,
-} from './relational-core.mjs';
+} from './relational-core.mjs?v=nv6';
 import {
   L7_PATTERNS, L8_PATTERNS, L9_PATTERNS, L10_PATTERNS, L11_PATTERNS,
   extractLevel7, extractLevel8, extractLevel9, extractLevel10, extractLevel11,
   findInstancesHigh, pickFreshHighPattern, buildLureCandidatesHigh,
-} from './relational-high.mjs';
+} from './relational-high.mjs?v=nv6';
 import {
   L12_PATTERNS, STREAM_LAW_LABELS, SYM_TOKEN_LABELS,
   extractLevel12, produceLevel12, pickFreshLevel12Pattern, buildLureCandidatesL12,
-} from './relational-apex.mjs';
+} from './relational-apex.mjs?v=nv6';
 
 export { MIN_LEVEL, MAX_LEVEL, LEVEL_RULES, getLevelRule, makeRng };
 

@@ -78,3 +78,13 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           commit=$(git commit-tree "$tree" "${parents[@]}" -m "Publish CogniVision from $GITHUB_SHA")
           git push origin "$commit:refs/heads/web-release"
+
+      - name: Notify the website updater
+        env:
+          GH_TOKEN: ${{ secrets.SITE_MODULES_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::notice::SITE_MODULES_TOKEN is unset. The site updater can run on schedule or by manual dispatch."
+            exit 0
+          fi
+          gh workflow run update-site-modules.yml --ref main --repo dream-unity/Philosophy-of-intelligence

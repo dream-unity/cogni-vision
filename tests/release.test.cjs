@@ -17,7 +17,7 @@ async function release(t) {
   return { ...result, validateRelease, file: name => join(outputDirectory, name) };
 }
 
-test('standalone release preserves both games, dormant engines and exact source bytes', async t => {
+test('standalone release preserves both games, relational engines and exact source bytes', async t => {
   const built = await release(t);
   for (const filename of [
     'index.html', 'mazevision/index.html', 'numbervision/index.html',
