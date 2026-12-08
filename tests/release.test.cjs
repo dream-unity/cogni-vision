@@ -20,7 +20,7 @@ async function release(t) {
 test('standalone release preserves both games, relational engines and exact source bytes', async t => {
   const built = await release(t);
   for (const filename of [
-    'index.html', 'mazevision/index.html', 'numbervision/index.html',
+    'index.html', 'mazevision/index.html', 'numbervision/index.html', 'sentience-n-back/index.html',
     'game.mjs', 'numbervision/game.mjs', 'progression.mjs',
     'mazevision/learn-level-1.png', 'relational.mjs', 'relational-high.mjs',
     'numbervision/relational.mjs', 'numbervision/relational-apex.mjs',
@@ -33,9 +33,9 @@ test('standalone release preserves both games, relational engines and exact sour
   for (const excluded of ['tests', 'scripts', 'docs', '.github', 'package.json', 'README.md']) {
     assert.equal(existsSync(built.file(excluded)), false, excluded);
   }
-  assert.deepEqual(built.manifest.routes, ['/cognivision/', '/cognivision/mazevision/', '/cognivision/numbervision/']);
+  assert.deepEqual(built.manifest.routes, ['/cognivision/', '/cognivision/mazevision/', '/cognivision/numbervision/', '/cognivision/sentience-n-back/']);
   assert.equal(built.manifest.sourceCommit, sourceCommit);
-  assert.equal(built.validateRelease(built.outputDirectory, { expectedSourceCommit: sourceCommit }).routes, 3);
+  assert.equal(built.validateRelease(built.outputDirectory, { expectedSourceCommit: sourceCommit }).routes, 4);
 });
 
 test('release manifest accounts for every asset and detects altered bytes', async t => {

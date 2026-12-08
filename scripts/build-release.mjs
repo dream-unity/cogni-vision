@@ -11,14 +11,14 @@ import vm from 'node:vm';
 export const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 export const mountPath = '/cognivision/';
 const origin = 'https://release.invalid';
-const runtimeDirectories = ['mazevision', 'numbervision'];
+const runtimeDirectories = ['mazevision', 'numbervision', 'sentience-n-back'];
 const runtimeExtensions = new Set([
   '.html', '.css', '.js', '.mjs', '.svg', '.png', '.jpg', '.jpeg', '.webp',
   '.gif', '.ico', '.avif', '.mp3', '.ogg', '.opus', '.wav', '.mp4', '.webm',
   '.woff', '.woff2', '.ttf', '.otf', '.json'
 ]);
 const metadataFiles = new Set(['package.json', 'package-lock.json', 'release.json']);
-const requiredRoutes = ['index.html', 'mazevision/index.html', 'numbervision/index.html'];
+const requiredRoutes = ['index.html', 'mazevision/index.html', 'numbervision/index.html', 'sentience-n-back/index.html'];
 const portablePath = filename => filename.split(sep).join('/');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
@@ -196,7 +196,7 @@ export function buildRelease({ sourceDirectory = projectRoot, outputDirectory = 
     sourceRepository: 'https://github.com/dream-unity/cogni-vision',
     sourceCommit,
     mountPath,
-    routes: ['/', '/mazevision/', '/numbervision/'].map(route => `${mountPath.slice(0, -1)}${route}`),
+    routes: ['/', '/mazevision/', '/numbervision/', '/sentience-n-back/'].map(route => `${mountPath.slice(0, -1)}${route}`),
     files: Object.fromEntries(walk(outputDirectory).map(filename => {
       const bytes = readFileSync(join(outputDirectory, filename));
       return [filename, { sha256: digest(bytes), bytes: bytes.length }];
